@@ -1,0 +1,43 @@
+# Registro de decisões
+
+Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do projeto decide; o Claude Code propõe.
+
+---
+
+## D-001 · Python 3.14 (Etapa 0, 2026-11-06)
+- **Contexto:** a proposta inicial era Python 3.12.
+- **Alternativas:**
+  - 3.12: em correções só de segurança desde 2025.
+  - 3.14: em bugfix até 2030.
+  - 3.15: lançado em outubro de 2026, o ecossistema ainda está alcançando.
+- **Escolha:** 3.14. O uv instala essa versão por projeto, sem mexer no Python do sistema.
+- **Fonte:** devguide.python.org/versions.
+
+## D-002 · Interfaces com `typing.Protocol` (Etapa 0)
+- **Alternativas:** classes abstratas (ABC) ou `Protocol`.
+- **Escolha:** `Protocol`. É tipagem estrutural: qualquer classe com o método certo cumpre a interface, e os fakes de teste não precisam herdar nada. ABC só compensaria se houvesse código compartilhado na classe base.
+
+## D-003 · Configuração com `pydantic-settings` e `SecretStr` (Etapa 0)
+- **Alternativas:** `os.environ` direto, `python-dotenv` ou `pydantic-settings`.
+- **Escolha:** `pydantic-settings`. Lê o `.env` local e as variáveis de ambiente do Actions com o mesmo código. Com `SecretStr`, os valores aparecem como `**********` em `repr` e em logs.
+- **Regra:** telefone e `chat_id` também são `SecretStr`, porque são dados pessoais.
+
+## D-004 · Testes sem rede (Etapa 0)
+- **Alternativas para mock de HTTP:** `respx` ou `httpx.MockTransport`.
+- **Escolha:** `httpx.MockTransport`, que é nativo do httpx: uma dependência a menos. Além disso, o `pytest-socket` (`--disable-socket`) faz falhar qualquer teste que tente abrir conexão, e há um teste garantindo que esse bloqueio está ativo.
+
+## D-005 · Proteção de segredos em logs (Etapa 0)
+- **Contexto:** os logs do Actions de um repositório público são públicos. O GitHub mascara o valor exato de cada secret, mas não as formas codificadas: o telefone `+55…` vira `%2B55…` na query string do CallMeBot.
+- **Medidas:**
+  - `Redator`, um filtro no handler de log que cobre o valor cru e as formas URL-encoded.
+  - Loggers `httpx` e `httpcore` em WARNING, porque em INFO o httpx registra a URL completa.
+  - Os canais relançam erros como `ErroDeEnvio(...) from None`, sem a URL.
+  - gitleaks no pre-commit e no CI, varrendo o histórico inteiro.
+
+## D-006 · Licença MIT e repositório privado até o fim da Etapa 0
+- **Escolha:** MIT, a licença padrão de portfólio, com o handle `PedroRicci12` em vez do nome completo. O repositório só fica público depois da varredura do gitleaks no histórico e de uma revisão manual.
+
+## D-007 · Ações do CI pinadas por SHA (Etapa 0)
+- **Contexto:** uma tag (`v7`) pode ser movida para outro commit. Um SHA de commit não muda.
+- **Escolha:** `actions/checkout` e `astral-sh/setup-uv` pinados por SHA, com a versão em comentário. O gitleaks é baixado do release oficial com SHA-256 conferido.
+- **Custo:** atualizar à mão, o que vale reavaliar a cada etapa.
