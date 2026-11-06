@@ -1,0 +1,31 @@
+# Segredos e dados pessoais: nunca versionar
+.env
+.env.*
+!.env.example
+
+# Configuração local do Claude Code (pode conter caminhos e permissões pessoais)
+.claude/settings.local.json
+
+# Saídas locais
+edicoes/
+*.log
+
+# Python / uv
+__pycache__/
+*.py[cod]
+.venv/
+build/
+dist/
+*.egg-info/
+
+# Ferramentas
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Sistema operacional e editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
