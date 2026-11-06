@@ -9,10 +9,11 @@ dependencies = [
     "httpx>=0.28.1",
     "pydantic>=2.14.3",
     "pydantic-settings>=2.16.2",
+    "tzdata>=2026.6",
 ]
 
 [project.scripts]
-jornal-das-seis = "jornal_das_seis:main"
+jornal-das-seis = "jornal_das_seis.__main__:main"
 
 [build-system]
 requires = ["uv_build>=0.13.7,<0.14.0"]
@@ -36,8 +37,9 @@ target-version = "py314"
 select = ["E", "F", "I", "UP", "B", "S", "SIM"]
 
 [tool.ruff.lint.per-file-ignores]
-# assert é o jeito normal de testar com pytest
-"tests/**" = ["S101"]
+# S101: assert é o jeito normal de testar com pytest
+# S105/S106: os testes usam segredos fictícios de propósito
+"tests/**" = ["S101", "S105", "S106"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

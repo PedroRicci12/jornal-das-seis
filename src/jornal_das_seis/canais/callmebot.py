@@ -1,0 +1,40 @@
+"""WhatsApp pelo CallMeBot (gratuito, uso pessoal, só para o próprio número).
+
+Atenção: telefone e chave vão na query string. Por isso nenhuma exceção do
+httpx (que carrega a URL) pode sair daqui, e a URL nunca é registrada em log.
+"""
+
+import httpx
+from pydantic import SecretStr
+
+from jornal_das_seis.canais.base import TIMEOUT_ENVIO, ErroDeEnvio, ResultadoEnvio
+
+URL = "https://api.callmebot.com/whatsapp.php"
+
+
+class CanalCallMeBot:
+    nome = "whatsapp"
+
+    def __init__(self, telefone: SecretStr, apikey: SecretStr, cliente: httpx.Client) -> None:
+        self._telefone = telefone
+        self._apikey = apikey
+        self._cliente = cliente
+
+    def enviar(self, texto: str) -> ResultadoEnvio:
+        params = {
+            "phone": self._telefone.get_secret_value(),
+            "text": texto,
+            "apikey": self._apikey.get_secret_value(),
+        }
+        try:
+            resposta = self._cliente.get(URL, params=params, timeout=TIMEOUT_ENVIO)
+        except httpx.HTTPError as erro:
+            # "from None" corta o encadeamento: o traceback não mostra o erro
+            # original do httpx, cuja mensagem pode conter a URL com a chave.
+            raise ErroDeEnvio(f"whatsapp: falha de rede ({type(erro).__name__})") from None
+
+        if resposta.status_code != 200:
+            # O corpo da resposta não entra na mensagem: não sabemos se ele
+            # ecoa o telefone. Vamos descobrir no teste de uma semana.
+            raise ErroDeEnvio(f"whatsapp: HTTP {resposta.status_code}")
+        return ResultadoEnvio(canal=self.nome)
