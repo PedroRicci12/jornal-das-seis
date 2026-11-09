@@ -15,13 +15,18 @@ MASCARA = "***"
 FORMATO = "%(asctime)s %(levelname)s %(name)s: %(message)s"
 
 
+def variantes_url(segredo: str) -> set[str]:
+    """O valor cru e as formas como ele aparece dentro de uma URL."""
+    return {segredo, quote(segredo, safe=""), quote_plus(segredo)}
+
+
 class Redator(logging.Filter):
     def __init__(self, segredos: Iterable[str]) -> None:
         super().__init__()
         variantes = set()
         for segredo in segredos:
             if segredo:
-                variantes |= {segredo, quote(segredo, safe=""), quote_plus(segredo)}
+                variantes |= variantes_url(segredo)
         # Mais longas primeiro, para uma variante não "quebrar" outra pela metade.
         self._variantes = sorted(variantes, key=len, reverse=True)
 

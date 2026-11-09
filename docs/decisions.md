@@ -41,3 +41,13 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Contexto:** uma tag (`v7`) pode ser movida para outro commit. Um SHA de commit não muda.
 - **Escolha:** `actions/checkout` e `astral-sh/setup-uv` pinados por SHA, com a versão em comentário. O gitleaks é baixado do release oficial com SHA-256 conferido.
 - **Custo:** atualizar à mão, o que vale reavaliar a cada etapa.
+
+## D-008 · Guarda de dados pessoais e publicação só no fim (Etapa 0, 2026-11-09)
+- **Contexto:** o gitleaks reconhece *formatos* de segredo, mas não sabe que um telefone ou um `chat_id` são do dono. Uma varredura de todo o histórico, dos logs do CI e do PR 1 não encontrou nenhum valor do `.env`.
+- **Escolha:**
+  - Hook local que compara o diff em stage e a mensagem de commit com os valores reais do `.env`, nas formas crua, URL-encoded e de telefone (só dígitos, sem DDI, `XX XXXXX-XXXX`).
+  - O hook imprime só o nome da variável.
+  - O modo `--historico` varre todas as refs.
+- **Publicação:** o repositório fica privado até a Etapa 9. Lá, a varredura é refeita; se algo tiver vazado, removemos (reescrita de histórico + rotação de chaves) antes de publicar.
+- **Autoria:** o nome nos metadados dos commits continua, porque já é público no perfil do GitHub.
+- **Limite:** a guarda só protege o que está no `.env` desta máquina e só roda onde os hooks estão instalados.

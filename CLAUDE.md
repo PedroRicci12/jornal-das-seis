@@ -35,6 +35,8 @@ Nenhum centavo, nenhum serviço que peça cartão. Antes de adotar qualquer serv
 ## Privacidade e segredos (repositório e logs do Actions são públicos)
 - Nenhum dado pessoal do dono em arquivo versionado, log ou mensagem de commit: telefone, `chat_id`, e-mail, nome completo, caminhos `C:\Users\...`. Para autoria use o handle `PedroRicci12`. Atenção a ferramentas que copiam o `git config` sozinhas (o `uv init` fez isso).
 - Telefone e `chat_id` são tratados como segredos, junto com as chaves do CallMeBot, Gemini, football-data.org e o token do Telegram. Ficam em `.env` local (modelo em `.env.example`) e nos secrets do GitHub.
+- Hooks de pre-commit (`gitleaks` + `scripts/guarda_dados_pessoais.py`) bloqueiam commits que contenham os valores do `.env`, no diff ou na mensagem. Para varrer todo o histórico: `uv run python scripts/guarda_dados_pessoais.py --historico`. A saída mostra só o nome da variável, nunca o valor.
+- O repositório fica **privado até o fim do projeto**. Antes de publicar: guarda `--historico` + gitleaks + revisão dos logs do Actions. Se algo vazou, remover (reescrita de histórico + rotação de chaves) antes.
 - **Não leia o `.env`** (bloqueado em `.claude/settings.json`). O dono preenche. Scripts que imprimem `chat_id` ou chaves, ele roda no próprio terminal.
 - A chave do CallMeBot vai na query string e o token do Telegram vai no caminho da URL. Por isso: **nunca registrar URLs de envio em log**, manter os loggers `httpx`/`httpcore` em WARNING e não propagar `str()` de exceções do httpx, que trazem a URL. O GitHub só mascara o valor exato de um secret: `+55...` URL-encoded (`%2B55...`) escapa da máscara.
 

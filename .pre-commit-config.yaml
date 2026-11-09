@@ -1,21 +1,42 @@
-# Instalar uma vez: uv run pre-commit install
+# Instalar uma vez (instala os dois tipos de hook): uv run pre-commit install
+default_install_hook_types: [pre-commit, commit-msg]
+
 repos:
   # gitleaks: bloqueia o commit se houver segredo nas mudanças em stage.
   - repo: https://github.com/gitleaks/gitleaks
     rev: v8.30.1
     hooks:
       - id: gitleaks
+        stages: [pre-commit]
 
-  # Ruff pelo uv, para usar a mesma versão do uv.lock (sem duplicar a versão aqui).
   - repo: local
     hooks:
+      # Guarda de dados pessoais: compara com os valores reais do .env
+      # (telefone, chat_id, chaves), que o gitleaks não tem como conhecer.
+      - id: guarda-dados-pessoais
+        name: guarda de dados pessoais (diff)
+        entry: uv run python scripts/guarda_dados_pessoais.py --staged
+        language: system
+        pass_filenames: false
+        always_run: true
+        stages: [pre-commit]
+      - id: guarda-dados-pessoais-mensagem
+        name: guarda de dados pessoais (mensagem)
+        # o pre-commit acrescenta o caminho do arquivo da mensagem ao final
+        entry: uv run python scripts/guarda_dados_pessoais.py --mensagem
+        language: system
+        stages: [commit-msg]
+
+      # Ruff pelo uv, para usar a mesma versão do uv.lock (sem duplicar a versão aqui).
       - id: ruff-check
         name: ruff check
         entry: uv run ruff check --fix
         language: system
         types: [python]
+        stages: [pre-commit]
       - id: ruff-format
         name: ruff format
         entry: uv run ruff format
         language: system
         types: [python]
+        stages: [pre-commit]
