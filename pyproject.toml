@@ -1,0 +1,47 @@
+[project]
+name = "jornal-das-seis"
+version = "0.1.0"
+description = "Jornal pessoal entregue no WhatsApp todo dia às 06:00, montado por GitHub Actions a custo zero."
+authors = [{ name = "PedroRicci12" }]
+license = "MIT"
+requires-python = ">=3.14"
+dependencies = [
+    "httpx>=0.28.1",
+    "pydantic>=2.14.3",
+    "pydantic-settings>=2.16.2",
+    "tzdata>=2026.6",
+]
+
+[project.scripts]
+jornal-das-seis = "jornal_das_seis.__main__:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[dependency-groups]
+dev = [
+    "pre-commit>=4.7.0",
+    "pytest>=9.2.0",
+    "pytest-socket>=0.8.1",
+    "ruff>=0.17.4",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py314"
+
+[tool.ruff.lint]
+# E/F: erros básicos | I: ordem de imports | UP: sintaxe moderna | B: bugs comuns
+# S: segurança (bandit) | SIM: simplificações
+select = ["E", "F", "I", "UP", "B", "S", "SIM"]
+
+[tool.ruff.lint.per-file-ignores]
+# S101: assert é o jeito normal de testar com pytest
+# S105/S106: os testes usam segredos fictícios de propósito
+"tests/**" = ["S101", "S105", "S106"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# --disable-socket: qualquer teste que tente acessar a rede falha (pytest-socket)
+addopts = ["--disable-socket", "-ra"]

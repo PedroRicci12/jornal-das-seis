@@ -1,0 +1,55 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## O projeto
+"Jornal das Seis": jornal pessoal entregue no WhatsApp do dono todo dia às 06:00 (America/Sao_Paulo), sem servidor próprio e com o PC dele desligado. Roda em GitHub Actions agendado e vai para o portfólio dele (trilha AI Engineer). **O objetivo principal é aprender**: automação em nuvem, coleta responsável, APIs de mensagem, LLM com avaliação e Git. Explique cada decisão e não pule etapas.
+
+Seções: IA, Computadores, Tecnologia, Brasil (governo federal e Congresso), Estado de SP (governo e Alesp), Cidades (5 cidades do dono; a lista fica fora do repositório), Economia (indicadores só da API do Banco Central + notícias), Futebol (só as 7 competições do plano gratuito do football-data.org: resultados de ontem e jogos de hoje).
+
+O plano por etapas (0 a 9) fica no histórico de PRs, e as decisões tomadas ficam em `docs/decisions.md`. Uma branch por etapa: `etapa-N/<nome>`.
+
+## Arquitetura (alvo; nem tudo existe ainda)
+Pipeline executado pelo workflow agendado: **coletores por fonte** (RSS e APIs públicas) → normalização em `Item` (Pydantic) → **deduplicação** contra o arquivo de estado (IDs já enviados) → **Resumidor** → montagem por seção → **Canal**.
+
+- `Resumidor` e `Canal` são `typing.Protocol`. Implementações concretas são trocáveis e os testes usam fakes.
+- Resumidor principal: Gemini Flash-Lite no plano gratuito, vários itens por chamada. Sem cota → `ResumidorSemResumo` (trecho do RSS marcado "sem resumo"). O resumo **só pode usar o texto da fonte**, com saída estruturada validada por Pydantic. Registrar requisições e tokens por edição.
+- Canais: WhatsApp via CallMeBot (principal) → Telegram (reserva automática, com aviso) → e-mail. A Cloud API oficial do WhatsApp está fora porque exige pagamento.
+- Workflow: começa 05:30 (o cron do Actions pode atrasar), envia às 06:00. Cron só roda no branch padrão e é desativado após 60 dias sem atividade em repo público.
+
+## Comandos
+```bash
+uv sync                                   # instala dependências (inclui grupo dev)
+uv run pytest                             # todos os testes (rede bloqueada por pytest-socket)
+uv run pytest tests/test_x.py::test_y     # um teste
+uv run ruff check . --fix                 # lint
+uv run ruff format .                      # formatação
+```
+CI (`.github/workflows/ci.yml`) roda `uv sync --locked`, `ruff check`, `ruff format --check` e `pytest`. Se mudar dependências, commite o `uv.lock` atualizado.
+
+Edição local sem enviar: comando `/edicao-teste` (a partir da Etapa 5).
+
+## Regra inegociável: custo zero
+Nenhum centavo, nenhum serviço que peça cartão. Antes de adotar qualquer serviço, confirme na **documentação oficial** que o uso previsto é gratuito e que, ao passar da cota, o serviço **recusa** em vez de cobrar. Se algo só funciona pagando, avise e proponha alternativa gratuita.
+
+## Privacidade e segredos (repositório e logs do Actions são públicos)
+- Nenhum dado pessoal do dono em arquivo versionado, log ou mensagem de commit: telefone, `chat_id`, e-mail, nome completo, caminhos `C:\Users\...`. Para autoria use o handle `PedroRicci12`. Atenção a ferramentas que copiam o `git config` sozinhas (o `uv init` fez isso).
+- Telefone e `chat_id` são tratados como segredos, junto com as chaves do CallMeBot, Gemini, football-data.org e o token do Telegram. Ficam em `.env` local (modelo em `.env.example`) e nos secrets do GitHub.
+- **Não leia o `.env`** (bloqueado em `.claude/settings.json`). O dono preenche. Scripts que imprimem `chat_id` ou chaves, ele roda no próprio terminal.
+- A chave do CallMeBot vai na query string e o token do Telegram vai no caminho da URL. Por isso: **nunca registrar URLs de envio em log**, manter os loggers `httpx`/`httpcore` em WARNING e não propagar `str()` de exceções do httpx, que trazem a URL. O GitHub só mascara o valor exato de um secret: `+55...` URL-encoded (`%2B55...`) escapa da máscara.
+
+## Coleta responsável
+- Para cada fonte, verificar termos de uso e `robots.txt`. Se a fonte proíbe coleta automatizada, não a usamos.
+- Prefira RSS e APIs oficiais a raspar HTML. Use uma requisição por fonte por edição, timeout em toda requisição e um User-Agent que identifique o projeto (sem e-mail pessoal).
+- Nunca invente URL de feed: teste cada uma antes de usar.
+
+## Testes
+- Testes primeiro. Não pode haver rede nos testes: use respostas salvas em `tests/fixtures/` e mocks com `httpx.MockTransport`. Gemini, CallMeBot e Telegram são sempre mockados nos testes unitários.
+- Cobrir: coletores com respostas salvas, deduplicação, divisão de mensagens no limite do canal, montagem da edição, falha isolada de uma fonte, queda do WhatsApp indo para o Telegram, falta de cota do Gemini e ausência de segredos em logs e erros.
+
+## Como trabalhar com o dono (modo aprendizado)
+- **Plano antes de código** (modo de planejamento) e espere o OK. Se ele questionar, responda com argumentos.
+- Decisões (dedup, estado, modelo/prompt, formato, critérios de reserva): apresente alternativas, trade-offs e uma recomendação. **Ele decide.** Registre em `docs/decisions.md`.
+- Git: Conventional Commits **em inglês**. Antes de cada commit, mostre e explique o `git diff` e espere o OK. PR com `gh`. **Não adicione Co-Authored-By, "Generated with Claude Code" nem link de sessão** em commits ou PRs.
+- Honestidade: nunca invente notícias, placares, URLs, limites ou horários de entrega. Se algo não rodou ou não foi verificado, diga.
+- Ao fechar cada etapa: 5 linhas do que ele aprendeu + 2 perguntas de entrevista.

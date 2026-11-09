@@ -1,0 +1,21 @@
+# Instalar uma vez: uv run pre-commit install
+repos:
+  # gitleaks: bloqueia o commit se houver segredo nas mudanças em stage.
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.30.1
+    hooks:
+      - id: gitleaks
+
+  # Ruff pelo uv, para usar a mesma versão do uv.lock (sem duplicar a versão aqui).
+  - repo: local
+    hooks:
+      - id: ruff-check
+        name: ruff check
+        entry: uv run ruff check --fix
+        language: system
+        types: [python]
+      - id: ruff-format
+        name: ruff format
+        entry: uv run ruff format
+        language: system
+        types: [python]
