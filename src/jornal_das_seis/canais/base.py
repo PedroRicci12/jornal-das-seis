@@ -10,6 +10,9 @@ TIMEOUT_ENVIO = 30.0
 @dataclass(frozen=True)
 class ResultadoEnvio:
     canal: str
+    # Início do corpo da resposta, quando o canal o guarda. Pode conter dado
+    # pessoal: nunca registrar sem passar por redigir_com_alvos().
+    detalhe: str | None = None
 
 
 class ErroDeEnvio(Exception):

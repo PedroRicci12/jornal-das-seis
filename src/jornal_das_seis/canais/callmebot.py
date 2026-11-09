@@ -10,6 +10,7 @@ from pydantic import SecretStr
 from jornal_das_seis.canais.base import TIMEOUT_ENVIO, ErroDeEnvio, ResultadoEnvio
 
 URL = "https://api.callmebot.com/whatsapp.php"
+TAMANHO_DETALHE = 300
 
 
 class CanalCallMeBot:
@@ -37,4 +38,6 @@ class CanalCallMeBot:
             # O corpo da resposta não entra na mensagem: não sabemos se ele
             # ecoa o telefone. Vamos descobrir no teste de uma semana.
             raise ErroDeEnvio(f"whatsapp: HTTP {resposta.status_code}")
-        return ResultadoEnvio(canal=self.nome)
+        # Guardado (não registrado) para descobrir se o CallMeBot responde 200
+        # mesmo quando algo deu errado.
+        return ResultadoEnvio(canal=self.nome, detalhe=resposta.text[:TAMANHO_DETALHE])

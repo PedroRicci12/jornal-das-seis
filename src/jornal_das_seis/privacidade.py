@@ -14,7 +14,7 @@ from pathlib import Path
 from pydantic import SecretStr
 
 from jornal_das_seis.config import Config
-from jornal_das_seis.log import variantes_url
+from jornal_das_seis.log import MASCARA, variantes_url
 
 # Variantes curtas demais dariam falso positivo em qualquer texto.
 TAMANHO_MINIMO = 5
@@ -49,6 +49,15 @@ def alvos_da_config(config: Config) -> Alvos:
             variantes |= _variantes_de_telefone(segredo)
         alvos[campo.upper()] = {v for v in variantes if len(v) >= TAMANHO_MINIMO}
     return alvos
+
+
+def redigir_com_alvos(texto: str, alvos: Alvos) -> str:
+    """Troca por *** todas as variantes, inclusive o telefone formatado (o
+    Redator dos logs só conhece as formas cruas e URL-encoded)."""
+    variantes = sorted({v for vs in alvos.values() for v in vs}, key=len, reverse=True)
+    for variante in variantes:
+        texto = texto.replace(variante, MASCARA)
+    return texto
 
 
 def procurar_em_texto(texto: str, alvos: Alvos) -> list[str]:

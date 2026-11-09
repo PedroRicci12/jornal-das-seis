@@ -4,9 +4,11 @@ import io
 import logging
 
 import pytest
+from pydantic import SecretStr
 
 from jornal_das_seis.config import Config
 from jornal_das_seis.log import Redator, configurar_logs
+from jornal_das_seis.privacidade import alvos_da_config, redigir_com_alvos
 
 TELEFONE = "+5511900000000"
 APIKEY = "1234567"
@@ -74,6 +76,20 @@ def test_httpx_fica_em_warning(saida_de_log):
     assert logging.getLogger("httpx").getEffectiveLevel() == logging.WARNING
     assert logging.getLogger("httpcore").getEffectiveLevel() == logging.WARNING
     assert "HTTP Request" not in saida_de_log.getvalue()
+
+
+def test_resposta_mostrada_e_redigida_com_todas_as_variantes():
+    # Simula um corpo de resposta que ecoa o telefone em formato "humano".
+    alvos = alvos_da_config(
+        Config(_env_file=None, callmebot_phone=SecretStr(TELEFONE), callmebot_apikey=APIKEY)
+    )
+    corpo = f"Mensagem enviada para 11 90000-0000 (chave {APIKEY})"
+
+    redigido = redigir_com_alvos(corpo, alvos)
+
+    assert "90000-0000" not in redigido
+    assert APIKEY not in redigido
+    assert redigido.startswith("Mensagem enviada para ***")
 
 
 def test_config_nao_expoe_segredos_no_repr(monkeypatch):
