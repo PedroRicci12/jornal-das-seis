@@ -61,6 +61,13 @@ def test_callmebot_monta_a_requisicao():
     assert resultado.canal == "whatsapp"
 
 
+def test_callmebot_guarda_o_corpo_da_resposta_truncado():
+    corpo = "Message queued. " * 50  # 800 caracteres
+    resultado = _callmebot(lambda request: httpx.Response(200, text=corpo)).enviar("oi")
+
+    assert resultado.detalhe == corpo[:300]
+
+
 def test_callmebot_http_de_erro_vira_erro_de_envio_sem_segredos():
     canal = _callmebot(lambda request: httpx.Response(500, text="erro"))
 
