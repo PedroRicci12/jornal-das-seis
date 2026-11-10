@@ -1,0 +1,74 @@
+"""Interface dos coletores e execução de várias fontes com falha isolada."""
+
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from typing import Protocol
+
+import httpx
+
+from jornal_das_seis.fontes import Fonte
+from jornal_das_seis.modelos import Indicador, Item
+
+JANELA_PADRAO = timedelta(hours=36)  # D-015: até existir o estado (Etapa 5)
+
+
+class ErroColeta(Exception):
+    """Falha esperada de uma fonte (HTTP, feed inválido, resposta inesperada)."""
+
+
+class Coletor(Protocol):
+    fonte: Fonte
+
+    def coletar(self, cliente: httpx.Client, agora: datetime) -> list[Item] | list[Indicador]:
+        """Busca a fonte e devolve dados normalizados, ou levanta ErroColeta."""
+        ...
+
+
+@dataclass(frozen=True)
+class Falha:
+    fonte: str
+    erro: str
+
+
+@dataclass
+class ResultadoColeta:
+    itens: list[Item] = field(default_factory=list)
+    indicadores: list[Indicador] = field(default_factory=list)
+    falhas: list[Falha] = field(default_factory=list)
+
+
+def criar_coletor(fonte: Fonte, janela: timedelta = JANELA_PADRAO) -> Coletor:
+    # Import local: cada coletor importa base.py, e isso evita import circular.
+    from jornal_das_seis.coletores.bcb import ColetorBCB
+    from jornal_das_seis.coletores.hackernews import ColetorHackerNews
+    from jornal_das_seis.coletores.rss import ColetorRSS
+
+    if fonte.tipo == "rss":
+        return ColetorRSS(fonte, janela)
+    if fonte.tipo == "hackernews":
+        return ColetorHackerNews(fonte)
+    return ColetorBCB(fonte)
+
+
+def coletar_todas(
+    fontes: list[Fonte],
+    cliente: httpx.Client,
+    agora: datetime,
+    janela: timedelta = JANELA_PADRAO,
+) -> ResultadoColeta:
+    resultado = ResultadoColeta()
+    for fonte in fontes:
+        try:
+            dados = criar_coletor(fonte, janela).coletar(cliente, agora)
+        except ErroColeta as erro:
+            resultado.falhas.append(Falha(fonte.nome, str(erro)))
+            continue
+        except Exception as erro:  # falha isolada: qualquer outro erro também não derruba
+            resultado.falhas.append(Falha(fonte.nome, type(erro).__name__))
+            continue
+        for dado in dados:
+            if isinstance(dado, Indicador):
+                resultado.indicadores.append(dado)
+            else:
+                resultado.itens.append(dado)
+    return resultado

@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fixture SINTÉTICA (D-016): estrutura Atom, texto inventado. -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Blog Fictício de IA</title>
+  <id>https://ia.example/</id>
+  <updated>2026-11-10T12:00:00Z</updated>
+  <entry>
+    <title>Modelo imaginário aprende a contar piadas</title>
+    <link href="https://ia.example/posts/piadas"/>
+    <id>https://ia.example/posts/piadas</id>
+    <updated>2026-11-10T12:00:00Z</updated>
+    <summary type="html">&lt;p&gt;Um modelo inventado foi treinado em dados fictícios.&lt;/p&gt;</summary>
+  </entry>
+</feed>
