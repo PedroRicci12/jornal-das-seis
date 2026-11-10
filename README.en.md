@@ -1,0 +1,95 @@
+# Jornal das Seis
+
+[Português](README.md) · **English**
+
+*"Jornal das Seis"* means *"The Six O'Clock Paper"*: a personal newspaper delivered to WhatsApp every day at **6:00 AM (Brasília time)**. Public news and government decisions are summarized by an LLM, then assembled and sent by **GitHub Actions**, with no server of its own and **at zero cost**.
+
+Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
+
+> **Status:** under construction. Stages 0 (foundation) and 1 (source survey) are done; see the [progress](#progress).
+
+> The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
+
+## Edition sections
+1. AI news
+2. Computers
+3. Technology
+4. Brazil: federal government and Congress decisions (laws, provisional measures, decrees, votes)
+5. São Paulo State: state government and legislative assembly (Alesp)
+6. Cities: news and official acts from 5 cities chosen by the owner (the list is kept out of the repository)
+7. Economy: Central Bank of Brazil indicators + news
+8. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan
+
+## How it works
+```
+GitHub Actions (cron 05:30, America/Sao_Paulo)
+  → one collector per source (RSS and public APIs)
+  → normalization (Pydantic) → deduplication against stored state
+  → summary (Gemini Flash-Lite, free tier; no quota left → source excerpt)
+  → assembly by section
+  → delivery at 06:00: WhatsApp (CallMeBot) → fallback: Telegram → e-mail
+```
+- **Summarizer** (`Resumidor`) and **Channel** (`Canal`) are interfaces (`typing.Protocol`); implementations are swappable and tested with fakes.
+- Summaries may only use the source text, and the output is validated with Pydantic. A faithfulness test on a fixed sample of news is planned.
+- Economic figures come only from the Central Bank of Brazil API.
+
+The full diagram arrives in Stage 9.
+
+## Zero cost
+No service requires a credit card, and each one was checked against its official documentation before being adopted.
+
+| Service | Use | Why it is free |
+|---|---|---|
+| GitHub Actions | scheduling, CI | free quota; with no payment method on file, GitHub blocks usage when it runs out instead of charging |
+| CallMeBot | WhatsApp | free API for personal use, only to your own number |
+| Telegram Bot API | fallback channel | free |
+| Gemini API | summaries (Stage 6) | free tier; Google may use submitted content, so only public news is sent |
+| football-data.org | football (Stage 4) | free plan ("Free Forever", 10 calls/min); 10 of the 12 free competitions are used |
+
+## Privacy and secrets
+- Keys, phone number and `chat_id` live in a local `.env` (template in [`.env.example`](.env.example)) and in GitHub secrets. They never enter the repository or the logs.
+- Logs go through a filter that removes secrets, including URL-encoded forms that slip past GitHub's masking.
+- Pre-commit hooks: **gitleaks** and a **personal data guard** that compares every commit against the real `.env` values. CI also runs gitleaks over the full history.
+
+## Progress
+- [x] **Stage 0: foundation.** uv, Ruff, network-free pytest, CI, `Canal` and `Resumidor` interfaces, first messages on WhatsApp and Telegram, personal data guard. In progress: a one-week test of CallMeBot limits ([protocol](docs/callmebot-teste.md), in Portuguese).
+- [x] **Stage 1: source survey.**
+  - 31 candidates tested with a reproducible checker (`robots.txt` per RFC 9309, one request per source), with their terms of use read.
+  - 8 sources excluded: by `robots.txt`, by terms that forbid scraping or AI use, or for lacking a feed.
+  - Sources whose terms could not be found are included as headline + link only, never sent to the LLM.
+  - Details in [`docs/fontes.md`](docs/fontes.md) (in Portuguese).
+- [ ] Stage 2: technology and economy collectors
+- [ ] Stage 3: Brazil, São Paulo and city collectors
+- [ ] Stage 4: football for the 10 competitions
+- [ ] Stage 5: deduplication, state and edition assembly
+- [ ] Stage 6: Gemini summaries, faithfulness test and quota tracking
+- [ ] Stage 7: delivery with automatic fallback
+- [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
+- [ ] Stage 9: final documentation
+
+Decisions, with alternatives and trade-offs, are in [`docs/decisions.md`](docs/decisions.md) (in Portuguese).
+
+## Run locally
+Requires [uv](https://docs.astral.sh/uv/), which installs the project's Python 3.14.
+
+```bash
+uv sync                      # dependencies
+uv run pytest                # tests (network blocked)
+uv run ruff check .          # lint
+uv run pre-commit install    # hooks (gitleaks + personal data guard + Ruff)
+```
+
+Test message (copy `.env.example` to `.env` and fill it in first):
+```bash
+uv run python -m jornal_das_seis enviar-teste --canal console
+uv run python -m jornal_das_seis enviar-teste --canal whatsapp --tamanho 500
+```
+
+## Stack
+Python 3.14 · uv · httpx · Pydantic / pydantic-settings · pytest · Ruff · pre-commit · gitleaks · GitHub Actions
+
+## Built with Claude Code
+Developed with [Claude Code](https://claude.com/claude-code) in learning mode: plan before code, recorded decisions, and every commit reviewed and approved by the author.
+
+## License
+[MIT](LICENSE)
