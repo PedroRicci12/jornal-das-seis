@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## O projeto
 "Jornal das Seis": jornal pessoal entregue no WhatsApp do dono todo dia às 06:00 (America/Sao_Paulo), sem servidor próprio e com o PC dele desligado. Roda em GitHub Actions agendado e vai para o portfólio dele (trilha AI Engineer). **O objetivo principal é aprender**: automação em nuvem, coleta responsável, APIs de mensagem, LLM com avaliação e Git. Explique cada decisão e não pule etapas.
 
-Seções: IA, Computadores, Tecnologia, Brasil (governo federal e Congresso), Estado de SP (governo e Alesp), Cidades (5 cidades do dono; a lista **não** vai para arquivos versionados porque indica onde ele mora: fica na memória local do Claude Code e, a partir da Etapa 3, em configuração fora do repositório), Economia (indicadores só da API do Banco Central + notícias), Futebol (só as 7 competições do plano gratuito do football-data.org: resultados de ontem e jogos de hoje).
+Seções: IA, Computadores, Tecnologia, Brasil (governo federal e Congresso), Estado de SP (governo e Alesp), Cidades (5 cidades do dono; a lista **não** vai para arquivos versionados porque indica onde ele mora: fica na memória local do Claude Code e, a partir da Etapa 3, em configuração fora do repositório), Economia (indicadores só da API do Banco Central + notícias), Futebol (10 competições do plano gratuito do football-data.org, ver D-012: resultados de ontem e jogos de hoje). Fontes escolhidas e modo de cada uma (resumo ou só título): `docs/fontes.md`.
 
 O plano por etapas (0 a 9) fica no histórico de PRs, e as decisões tomadas ficam em `docs/decisions.md`. Uma branch por etapa: `etapa-N/<nome>`.
 

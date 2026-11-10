@@ -60,3 +60,26 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Até lá, a lista fica só na memória local do Claude Code.
 - **Pendência:** a lista ainda aparece no histórico, no commit que criou o CLAUDE.md. O repositório é privado. Na Etapa 9, antes de publicar, decidimos se reescrevemos o histórico para removê-la.
 - **Trade-off:** coletores municipais com feeds de prefeituras podem revelar as cidades pelas URLs. A Etapa 3 precisa levar isso em conta, por exemplo mantendo as URLs também na configuração.
+
+## D-010 · Fontes com termos não localizados: só título + link (Etapa 1, 2026-11-10)
+- **Contexto:** seis fontes passam no `robots.txt`, mas não achei termos de uso com regras de conteúdo. Ao mesmo tempo, quatro publicações proíbem explicitamente scraping ou uso por IA, e o nosso resumo passa por um LLM.
+- **Alternativas:**
+  - só fontes com permissão clara: perde quase todo o conteúdo de Tecnologia e Computadores em português;
+  - tratar como permitidas: o mais completo, mas assume uma permissão que não foi vista;
+  - **entrar sem LLM**.
+- **Escolha:** entram no modo **título**, só com título e link. O conteúdo não vai para o Gemini. Fontes cujos termos proíbem coleta ou IA ficam de fora.
+- **Revisão:** se uma fonte publicar termos permitindo, ela pode passar para o modo **resumo**.
+
+## D-011 · Português e inglês (Etapa 1)
+- **Escolha:** inglês é aceito em IA, Tecnologia, Computadores e Economia internacional. O resumo sai sempre em português.
+- **Por quê:** as fontes oficiais de IA (Google, OpenAI, Hugging Face) publicam em inglês.
+
+## D-012 · Futebol: 10 das 12 competições gratuitas (Etapa 1)
+- **Contexto:** o plano gratuito do football-data.org passou de 7 para 12 competições.
+- **Escolha:**
+  - as 7 originais: Brasileirão Série A, Premier League, LaLiga, Serie A italiana, Bundesliga, Ligue 1 e Champions League;
+  - mais Championship, Copa do Mundo e Eurocopa.
+- **Fora:** Primeira Liga e Eredivisie.
+
+## D-013 · 5 itens por seção como ponto de partida (Etapa 1)
+- **Escolha:** até 5 itens por seção, cerca de 40 por edição. O ajuste fino fica para a Etapa 5, com a edição montada e os limites do CallMeBot medidos.
