@@ -173,3 +173,14 @@ tipo = "rss"
 url = "https://www.agenciasp.sp.gov.br/feed/"
 modo = "resumo"
 idioma = "pt"
+
+# --- Futebol (Etapa 4, D-012): 10 das 12 competições gratuitas ----------------
+# Token em FOOTBALL_DATA_TOKEN (.env / secret), enviado no cabeçalho X-Auth-Token.
+[[fonte]]
+secao = "futebol"
+nome = "football-data.org"
+tipo = "football_data"
+url = "https://api.football-data.org/v4/matches"
+modo = "titulo"
+idioma = "pt"
+competicoes = ["BSA", "PL", "PD", "SA", "BL1", "FL1", "CL", "ELC", "WC", "EC"]
