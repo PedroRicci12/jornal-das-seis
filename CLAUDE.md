@@ -25,6 +25,8 @@ uv run pytest tests/test_x.py::test_y     # um teste
 uv run ruff check . --fix                 # lint
 uv run ruff format .                      # formatação
 ```
+O README existe em português (`README.md`) e inglês (`README.en.md`): ao fechar cada etapa, atualize os dois.
+
 CI (`.github/workflows/ci.yml`) roda `uv sync --locked`, `ruff check`, `ruff format --check` e `pytest`. Se mudar dependências, commite o `uv.lock` atualizado.
 
 Edição local sem enviar: comando `/edicao-teste` (a partir da Etapa 5).

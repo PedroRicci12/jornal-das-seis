@@ -1,5 +1,7 @@
 # Jornal das Seis
 
+**Português** · [English](README.en.md)
+
 Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)**: notícias e decisões públicas resumidas por um LLM, montadas e enviadas por **GitHub Actions**, sem servidor próprio e **a custo zero**.
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
@@ -56,7 +58,7 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Detalhes em [`docs/fontes.md`](docs/fontes.md).
 - [ ] Etapa 2: coletores de tecnologia e economia
 - [ ] Etapa 3: coletores de Brasil, São Paulo e cidades
-- [ ] Etapa 4: futebol das 7 competições
+- [ ] Etapa 4: futebol das 10 competições
 - [ ] Etapa 5: deduplicação, estado e montagem da edição
 - [ ] Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota
 - [ ] Etapa 7: envio com reserva automática
