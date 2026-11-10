@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 2 (foundation, source survey, and technology and economy collectors) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 3 (foundation, source survey, and collectors for every news section) are done; see the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -52,7 +52,7 @@ No service requires a credit card, and each one was checked against its official
 - Pre-commit hooks: **gitleaks** and a **personal data guard** that compares every commit against the real `.env` values. CI also runs gitleaks over the full history.
 
 ## Progress
-- [x] **Stage 0: foundation.** uv, Ruff, network-free pytest, CI, `Canal` and `Resumidor` interfaces, first messages on WhatsApp and Telegram, personal data guard. In progress: a one-week test of CallMeBot limits ([protocol](docs/callmebot-teste.md), in Portuguese).
+- [x] **Stage 0: foundation.** uv, Ruff, network-free pytest, CI, `Canal` and `Resumidor` interfaces, first messages on WhatsApp and Telegram, personal data guard. In progress: a one-week test of CallMeBot limits ([protocol](docs/callmebot-teste.md), in Portuguese). First finding: a 1,000-character message arrived cut at character 767, despite HTTP 200.
 - [x] **Stage 1: source survey.**
   - 31 candidates tested with a reproducible checker (`robots.txt` per RFC 9309, one request per source), with their terms of use read.
   - 8 sources excluded: by `robots.txt`, by terms that forbid scraping or AI use, or for lacking a feed.
@@ -64,7 +64,10 @@ No service requires a credit card, and each one was checked against its official
   - "Headline-only" sources don't even store their content.
   - Tests use synthetic fixtures. The first real collection exposed two bugs (Selic rate with a future date, BBC tracking parameters), and both became tests.
   - `python -m jornal_das_seis coletar` shows a collection without sending anything.
-- [ ] Stage 3: Brazil, São Paulo and city collectors
+- [x] **Stage 3: Brazil, São Paulo and city collectors.**
+  - Official agencies (Agência Brasil, Chamber, Senate and São Paulo State) plus Senate votes through the new API (the old one was shut down in 2026).
+  - Cities as **private sources**: their configuration lives outside the repository (a secret in Actions), public logs show only "city N", and the personal data guard blocks a city name in a commit.
+  - Recorded limitations: no stable source for official gazettes, the state legislature only through the state news agency, and an unstable Chamber API.
 - [ ] Stage 4: football for the 10 competitions
 - [ ] Stage 5: deduplication, state and edition assembly
 - [ ] Stage 6: Gemini summaries, faithfulness test and quota tracking

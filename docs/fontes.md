@@ -106,9 +106,9 @@ Cada fonte tem um **modo**:
 | Brasil | Agência Brasil: política | PT | resumo |
 | Brasil | Agência Câmara | PT | resumo |
 | Brasil | Agência Senado | PT | resumo |
-| Brasil | Senado: Dados Abertos (votações) | PT | resumo |
+| Brasil | Senado: votações (endpoint novo `/dadosabertos/votacao`) | PT | resumo |
 | Estado de SP | Agência SP | PT | resumo |
-| Cidades | 3 prefeituras com RSS + Querido Diário (lista local, D-009) | PT | resumo |
+| Cidades | 3 prefeituras com RSS (lista local, D-019; sem termos localizados) | PT | título |
 | Economia | BCB SGS: Selic, IPCA e dólar | – | números da API, sem LLM |
 | Economia | Agência Brasil: economia e internacional | PT | resumo |
 | Economia | InfoMoney | PT | título |
@@ -117,8 +117,8 @@ Cada fonte tem um **modo**:
 
 **Pendências para as próximas etapas:**
 - API da Câmara: retestar na Etapa 3.
-- Alesp: dados abertos de 29 a 81 MB por arquivo; decidir na Etapa 3.
-- Diário Oficial da União e Diário Oficial do Estado: Etapa 3.
+- Alesp: só via Agência SP por enquanto (D-018).
+- Diário Oficial da União e Diário Oficial do Estado: sem fonte estável (D-017).
 - Cobertura do Querido Diário: quando a API voltar.
 - Prefeituras sem feed: Etapa 3.
 - Olinda (Focus): só se o `robots.txt` voltar a responder.
