@@ -1,0 +1,195 @@
+# Fontes candidatas por seção (Etapa 1). Cada URL é testada pelo verificador:
+#   uv run python scripts/verificar_fontes.py fontes/candidatas.toml
+# Cidades ficam em candidatas-cidades.local.toml (fora do Git, D-009).
+
+# --- IA / Computadores / Tecnologia (PT) -------------------------------------
+[[fonte]]
+secao = "tecnologia"
+nome = "Tecnoblog"
+tipo = "rss"
+url = "https://tecnoblog.net/feed/"
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Canaltech"
+tipo = "rss"
+url = "https://canaltech.com.br/rss/"
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Olhar Digital"
+tipo = "rss"
+url = "https://olhardigital.com.br/feed/"
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Tecmundo"
+tipo = "rss"
+url = "https://rss.tecmundo.com.br/feed"
+
+[[fonte]]
+secao = "computadores"
+nome = "Adrenaline"
+tipo = "rss"
+url = "https://adrenaline.com.br/feed/"
+
+[[fonte]]
+secao = "computadores"
+nome = "Hardware.com.br"
+tipo = "rss"
+url = "https://www.hardware.com.br/feed/"
+
+# --- IA / Computadores / Tecnologia (EN) -------------------------------------
+[[fonte]]
+secao = "ia"
+nome = "The Verge (IA)"
+tipo = "rss"
+url = "https://www.theverge.com/rss/ai-artificial-intelligence/index.xml"
+
+[[fonte]]
+secao = "ia"
+nome = "MIT Technology Review (IA)"
+tipo = "rss"
+url = "https://www.technologyreview.com/topic/artificial-intelligence/feed"
+
+[[fonte]]
+secao = "ia"
+nome = "Hugging Face Blog"
+tipo = "rss"
+url = "https://huggingface.co/blog/feed.xml"
+
+[[fonte]]
+secao = "ia"
+nome = "OpenAI News"
+tipo = "rss"
+url = "https://openai.com/news/rss.xml"
+
+[[fonte]]
+secao = "ia"
+nome = "Google AI Blog"
+tipo = "rss"
+url = "https://blog.google/technology/ai/rss/"
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Ars Technica"
+tipo = "rss"
+url = "https://feeds.arstechnica.com/arstechnica/index"
+
+[[fonte]]
+secao = "computadores"
+nome = "Tom's Hardware"
+tipo = "rss"
+url = "https://www.tomshardware.com/feeds/all"
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Hacker News (API oficial)"
+tipo = "api"
+url = "https://hacker-news.firebaseio.com/v0/topstories.json"
+
+# --- Brasil ---------------------------------------------------------------------
+[[fonte]]
+secao = "brasil"
+nome = "Agência Brasil: política"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/politica/feed.xml"
+
+[[fonte]]
+secao = "brasil"
+nome = "Agência Brasil: últimas"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/ultimasnoticias/feed.xml"
+
+[[fonte]]
+secao = "brasil"
+nome = "Câmara: votações (Dados Abertos)"
+tipo = "api"
+url = "https://dadosabertos.camara.leg.br/api/v2/votacoes?ordem=DESC&ordenarPor=dataHoraRegistro&itens=5"
+
+[[fonte]]
+secao = "brasil"
+nome = "Câmara: proposições (Dados Abertos)"
+tipo = "api"
+url = "https://dadosabertos.camara.leg.br/api/v2/proposicoes?ordem=DESC&ordenarPor=id&itens=5"
+
+[[fonte]]
+secao = "brasil"
+nome = "Agência Câmara: últimas notícias"
+tipo = "rss"
+url = "https://www.camara.leg.br/noticias/rss/ultimas-noticias"
+
+[[fonte]]
+secao = "brasil"
+nome = "Agência Senado: notícias"
+tipo = "rss"
+url = "https://www12.senado.leg.br/noticias/rss"
+
+[[fonte]]
+secao = "brasil"
+nome = "Planalto: notícias"
+tipo = "rss"
+url = "https://www.gov.br/planalto/pt-br/acompanhe-o-planalto/noticias/RSS"
+
+# --- Estado de SP -------------------------------------------------------------
+[[fonte]]
+secao = "sao_paulo"
+nome = "Agência SP"
+tipo = "rss"
+url = "https://www.agenciasp.sp.gov.br/feed/"
+
+[[fonte]]
+secao = "sao_paulo"
+nome = "Alesp: notícias"
+tipo = "rss"
+url = "https://www.al.sp.gov.br/noticias/rss"
+
+# --- Economia -------------------------------------------------------------------
+[[fonte]]
+secao = "economia"
+nome = "BCB SGS: Selic meta (série 432)"
+tipo = "api"
+url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados/ultimos/1?formato=json"
+
+[[fonte]]
+secao = "economia"
+nome = "BCB SGS: IPCA mensal (série 433)"
+tipo = "api"
+url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados/ultimos/1?formato=json"
+
+[[fonte]]
+secao = "economia"
+nome = "BCB Olinda: Focus anual"
+tipo = "api"
+url = "https://olinda.bcb.gov.br/olinda/servico/Expectativas/versao/v1/odata/ExpectativasMercadoAnuais?$top=3&$format=json"
+
+[[fonte]]
+secao = "economia"
+nome = "Agência Brasil: economia"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml"
+
+[[fonte]]
+secao = "economia"
+nome = "Agência Brasil: internacional"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml"
+
+[[fonte]]
+secao = "economia"
+nome = "InfoMoney"
+tipo = "rss"
+url = "https://www.infomoney.com.br/feed/"
+
+[[fonte]]
+secao = "economia"
+nome = "BBC News: business"
+tipo = "rss"
+url = "https://feeds.bbci.co.uk/news/business/rss.xml"
+
+# --- Futebol --------------------------------------------------------------------
+[[fonte]]
+secao = "futebol"
+nome = "football-data.org: competições (sem token)"
+tipo = "api"
+url = "https://api.football-data.org/v4/competitions"

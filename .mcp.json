@@ -1,0 +1,11 @@
+{
+  "mcpServers": {
+    "fetch": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-fetch",
+        "--user-agent=JornalDasSeis/0.1 (+https://github.com/PedroRicci12/jornal-das-seis)"
+      ]
+    }
+  }
+}

@@ -6,6 +6,10 @@
 # Configuração local do Claude Code (pode conter caminhos e permissões pessoais)
 .claude/settings.local.json
 
+# Dados de localização do dono (D-009): fontes e relatórios das cidades
+*.local.toml
+*.local.md
+
 # Saídas locais
 edicoes/
 *.log

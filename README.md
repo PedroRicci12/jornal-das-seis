@@ -4,7 +4,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. A Etapa 0 (fundação) está concluída; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 (fundação) e 1 (levantamento de fontes) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -14,7 +14,7 @@ Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em n
 5. Estado de São Paulo: governo estadual e Alesp
 6. Cidades: notícias e atos oficiais de 5 cidades escolhidas pelo dono (a lista fica fora do repositório)
 7. Economia: indicadores do Banco Central + notícias
-8. Futebol: resultados de ontem e jogos de hoje das 7 competições do plano gratuito do football-data.org
+8. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org
 
 ## Como funciona
 ```
@@ -40,7 +40,7 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
 | CallMeBot | WhatsApp | API gratuita para uso pessoal, só para o próprio número |
 | Telegram Bot API | canal de reserva | gratuita |
 | Gemini API | resumos (Etapa 6) | plano gratuito; o conteúdo enviado pode ser usado pelo Google, por isso só enviamos notícias públicas |
-| football-data.org | futebol (Etapa 4) | plano gratuito (7 competições) |
+| football-data.org | futebol (Etapa 4) | plano gratuito ("Free Forever", 10 chamadas/min); usamos 10 das 12 competições gratuitas |
 
 ## Privacidade e segredos
 - Chaves, telefone e `chat_id` ficam no `.env` local (modelo em [`.env.example`](.env.example)) e nos secrets do GitHub. Nunca entram no repositório nem nos logs.
@@ -49,7 +49,11 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
 
 ## Andamento
 - [x] **Etapa 0: fundação.** uv, Ruff, pytest sem rede, CI, interfaces `Canal` e `Resumidor`, primeiras mensagens no WhatsApp e no Telegram, guarda de dados pessoais. Em andamento: teste de uma semana dos limites do CallMeBot ([protocolo](docs/callmebot-teste.md)).
-- [ ] Etapa 1: levantamento de fontes por seção (termos de uso, robots.txt, feeds testados)
+- [x] **Etapa 1: levantamento de fontes.**
+  - 31 candidatas testadas com um verificador reprodutível (`robots.txt` pela RFC 9309, uma requisição por fonte) e com os termos de uso lidos.
+  - 8 fontes excluídas: por `robots.txt`, por termos que proíbem scraping ou uso por IA, ou por falta de feed.
+  - Fontes sem termos localizados entram só com título + link, sem passar pelo LLM.
+  - Detalhes em [`docs/fontes.md`](docs/fontes.md).
 - [ ] Etapa 2: coletores de tecnologia e economia
 - [ ] Etapa 3: coletores de Brasil, São Paulo e cidades
 - [ ] Etapa 4: futebol das 7 competições
