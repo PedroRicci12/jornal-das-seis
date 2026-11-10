@@ -24,7 +24,9 @@ uv run pytest                             # todos os testes (rede bloqueada por 
 uv run pytest tests/test_x.py::test_y     # um teste
 uv run ruff check . --fix                 # lint
 uv run ruff format .                      # formatação
+uv run python -m jornal_das_seis coletar [--secao ia]   # coleta real e relatório (não envia, sem LLM)
 ```
+Fontes ativas: `fontes/fontes.toml` (uma `[[fonte]]` por fonte, com `modo` e `idioma`). Coletores em `src/jornal_das_seis/coletores/` implementam o Protocol `Coletor`. `coletar_todas` isola falhas por fonte.
 O README existe em português (`README.md`) e inglês (`README.en.md`): ao fechar cada etapa, atualize os dois.
 
 CI (`.github/workflows/ci.yml`) roda `uv sync --locked`, `ruff check`, `ruff format --check` e `pytest`. Se mudar dependências, commite o `uv.lock` atualizado.

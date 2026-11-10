@@ -1,0 +1,133 @@
+# Fontes ESCOLHIDAS (Etapa 1, docs/fontes.md). Etapa 2: IA, Tecnologia,
+# Computadores e Economia. Brasil, SP e Cidades entram na Etapa 3; Futebol na 4.
+#
+# modo = "resumo" -> o trecho pode ir para o LLM | "titulo" -> só título + link (D-010)
+
+# --- IA (inglês, D-011) -------------------------------------------------------
+[[fonte]]
+secao = "ia"
+nome = "Google AI Blog"
+tipo = "rss"
+url = "https://blog.google/technology/ai/rss/"
+modo = "resumo"
+idioma = "en"
+
+[[fonte]]
+secao = "ia"
+nome = "OpenAI News"
+tipo = "rss"
+url = "https://openai.com/news/rss.xml"
+modo = "resumo"
+idioma = "en"
+
+[[fonte]]
+secao = "ia"
+nome = "Hugging Face Blog"
+tipo = "rss"
+url = "https://huggingface.co/blog/feed.xml"
+modo = "resumo"
+idioma = "en"
+
+# --- Tecnologia ---------------------------------------------------------------
+[[fonte]]
+secao = "tecnologia"
+nome = "Hacker News"
+tipo = "hackernews"
+url = "https://hacker-news.firebaseio.com/v0"
+modo = "titulo"
+idioma = "en"
+max_itens = 5  # D-014: 1 + 5 requisições por edição
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Tecnoblog"
+tipo = "rss"
+url = "https://tecnoblog.net/feed/"
+modo = "titulo"
+idioma = "pt"
+
+[[fonte]]
+secao = "tecnologia"
+nome = "Olhar Digital"
+tipo = "rss"
+url = "https://olhardigital.com.br/feed/"
+modo = "titulo"
+idioma = "pt"
+
+# --- Computadores -------------------------------------------------------------
+[[fonte]]
+secao = "computadores"
+nome = "Adrenaline"
+tipo = "rss"
+url = "https://adrenaline.com.br/feed/"
+modo = "titulo"
+idioma = "pt"
+
+[[fonte]]
+secao = "computadores"
+nome = "Tom's Hardware"
+tipo = "rss"
+url = "https://www.tomshardware.com/feeds/all"
+modo = "titulo"
+idioma = "en"
+
+# --- Economia: números (só BCB) -----------------------------------------------
+[[fonte]]
+secao = "economia"
+nome = "Selic meta"
+tipo = "bcb_sgs"
+url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.432/dados"
+modo = "titulo"
+idioma = "pt"
+unidade = "% a.a."
+
+[[fonte]]
+secao = "economia"
+nome = "IPCA (variação mensal)"
+tipo = "bcb_sgs"
+url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados"
+modo = "titulo"
+idioma = "pt"
+unidade = "%"
+
+[[fonte]]
+secao = "economia"
+nome = "Dólar comercial (venda)"
+tipo = "bcb_sgs"
+url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.1/dados"
+modo = "titulo"
+idioma = "pt"
+unidade = "R$"
+
+# --- Economia: notícias ---------------------------------------------------------
+[[fonte]]
+secao = "economia"
+nome = "Agência Brasil: economia"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/economia/feed.xml"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "economia"
+nome = "Agência Brasil: internacional"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "economia"
+nome = "InfoMoney"
+tipo = "rss"
+url = "https://www.infomoney.com.br/feed/"
+modo = "titulo"
+idioma = "pt"
+
+[[fonte]]
+secao = "economia"
+nome = "BBC News: business"
+tipo = "rss"
+url = "https://feeds.bbci.co.uk/news/business/rss.xml"
+modo = "titulo"
+idioma = "en"

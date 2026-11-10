@@ -1,9 +1,14 @@
 """Modelos de dados que circulam pelo pipeline."""
 
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, HttpUrl
+
+# D-010: "resumo" pode ir para o LLM; "titulo" sai só com título + link.
+Modo = Literal["resumo", "titulo"]
+Idioma = Literal["pt", "en"]
 
 
 class Secao(StrEnum):
@@ -29,6 +34,22 @@ class Item(BaseModel):
     link: HttpUrl
     trecho: str
     publicado_em: datetime | None = None
+    # Padrão conservador: sem indicação explícita, o item NÃO vai para o LLM.
+    modo: Modo = "titulo"
+    idioma: Idioma = "pt"
+
+
+class Indicador(BaseModel):
+    """Número oficial (ex.: Selic). Não é notícia: nunca passa pelo LLM."""
+
+    model_config = ConfigDict(frozen=True)
+
+    nome: str
+    valor: float
+    unidade: str
+    data_referencia: date
+    fonte: str
+    link: HttpUrl
 
 
 class Resumo(BaseModel):

@@ -83,3 +83,20 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 
 ## D-013 · 5 itens por seção como ponto de partida (Etapa 1)
 - **Escolha:** até 5 itens por seção, cerca de 40 por edição. O ajuste fino fica para a Etapa 5, com a edição montada e os limites do CallMeBot medidos.
+
+## D-014 · Hacker News: exceção de 1 + 5 requisições (Etapa 2, 2026-11-10)
+- **Contexto:** a regra é uma requisição por fonte por edição. A API oficial do Hacker News só entrega a lista de ids (`topstories`), e cada título exige mais uma requisição.
+- **Escolha:** 1 requisição da lista + detalhes dos 5 primeiros (`max_itens = 5`), na API oficial, feita para acesso programático.
+- **Alternativa recusada:** feeds RSS de terceiros que espelham o HN, porque são outro serviço com outros termos.
+
+## D-015 · Janela de 36 h nos coletores RSS (Etapa 2)
+- **Contexto:** feeds como OpenAI (1.375 itens) e Hugging Face (901) trazem o histórico inteiro.
+- **Escolha:** só itens publicados nas últimas 36 h, para cobrir atraso do cron e feeds que publicam de madrugada. Na Etapa 5, a deduplicação contra o estado vai impedir repetição, e a janela pode ser revista.
+
+## D-016 · Fixtures sintéticas (Etapa 2)
+- **Contexto:** testes de coletor precisam de respostas salvas, mas o repositório vai ser público e o conteúdo dos feeds tem direito autoral.
+- **Escolha:** as fixtures imitam a **estrutura** real (RSS do WordPress, Atom, JSON do HN e da SGS) com **texto inventado**. Casos reais que quebraram o código, como a Selic com data futura e os parâmetros `at_*` da BBC, viram testes com dados sintéticos equivalentes.
+
+## Nota técnica · Séries do BCB pedidas por intervalo (Etapa 2)
+- Na primeira coleta real, `ultimos/1` da série 432 (Selic meta) devolveu **09/12/2026**, porque a série vem preenchida até a próxima reunião do Copom.
+- Agora o coletor pede os últimos 90 dias **até hoje** e usa o último ponto com data até hoje. Os 90 dias cobrem séries mensais como o IPCA.
