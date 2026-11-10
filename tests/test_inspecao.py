@@ -48,4 +48,38 @@ def test_relatorio_agrupa_por_secao_e_mostra_falhas():
     assert "Título B" in texto and "[titulo, pt]" in texto
     assert "Selic meta: 14,25 % a.a. (05/11/2026)" in texto
     assert "Quebrada: HTTP 503" in texto
-    assert "2 itens, 1 indicador, 1 falha" in texto
+    assert "2 itens, 1 indicador, 0 partidas, 1 falha" in texto
+
+
+def test_relatorio_mostra_futebol_por_competicao():
+    from jornal_das_seis.modelos import Partida
+
+    def partida(id_, momento, inicio, status, gols=(None, None)):
+        return Partida(
+            id=id_,
+            competicao="BSA",
+            nome_competicao="Campeonato Brasileiro Série A",
+            mandante=f"Casa{id_}",
+            visitante=f"Fora{id_}",
+            inicio=inicio,
+            status=status,
+            momento=momento,
+            gols_mandante=gols[0],
+            gols_visitante=gols[1],
+        )
+
+    resultado = ResultadoColeta(
+        partidas=[
+            partida(1, "ontem", datetime(2026, 11, 10, 19, tzinfo=UTC), "FINISHED", (2, 1)),
+            partida(2, "ontem", datetime(2026, 11, 10, 20, tzinfo=UTC), "POSTPONED"),
+            partida(3, "hoje", datetime(2026, 11, 11, 20, tzinfo=UTC), "TIMED"),
+        ]
+    )
+    texto = formatar_coleta(resultado)
+
+    assert "## futebol" in texto
+    assert "Campeonato Brasileiro Série A" in texto
+    assert "Ontem: Casa1 2 x 1 Fora1" in texto
+    assert "Ontem: Casa2 x Fora2 (adiado)" in texto
+    assert "Hoje 17:00: Casa3 x Fora3" in texto
+    assert "3 partidas" in texto
