@@ -15,7 +15,7 @@ from jornal_das_seis.canais.console import CanalConsole
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
-from jornal_das_seis.fontes import carregar_fontes
+from jornal_das_seis.fontes import carregar_todas_fontes
 from jornal_das_seis.inspecao import formatar_coleta
 from jornal_das_seis.log import configurar_logs
 from jornal_das_seis.modelos import Secao
@@ -118,7 +118,7 @@ def main(argv: list[str] | None = None) -> int:
 
 def coletar(arquivo: Path, secao: str | None) -> int:
     configurar_logs([])
-    fontes = [f for f in carregar_fontes(arquivo) if secao is None or f.secao == secao]
+    fontes = [f for f in carregar_todas_fontes(arquivo) if secao is None or f.secao == secao]
     with httpx.Client() as cliente:
         resultado = coletar_todas(fontes, cliente, datetime.now(UTC))
     sys.stdout.reconfigure(encoding="utf-8")

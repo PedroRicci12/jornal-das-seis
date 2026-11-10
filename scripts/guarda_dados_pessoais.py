@@ -13,7 +13,12 @@ import sys
 from pathlib import Path
 
 from jornal_das_seis.config import Config
-from jornal_das_seis.privacidade import alvos_da_config, executar_guarda
+from jornal_das_seis.fontes import carregar_todas_fontes
+from jornal_das_seis.privacidade import (
+    alvos_da_config,
+    alvos_das_fontes_privadas,
+    executar_guarda,
+)
 
 
 def main() -> int:
@@ -24,7 +29,9 @@ def main() -> int:
     modo.add_argument("--historico", action="store_true", help="varre todas as refs")
     args = parser.parse_args()
 
+    # Valores do .env + cidades (fontes privadas, fora do Git, D-009)
     alvos = alvos_da_config(Config())
+    alvos |= alvos_das_fontes_privadas(carregar_todas_fontes(Path("fontes/fontes.toml")))
     if args.staged:
         return executar_guarda("staged", alvos)
     if args.mensagem:

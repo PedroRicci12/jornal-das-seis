@@ -41,6 +41,28 @@ def test_token_inclui_forma_url_encoded(alvos):
     assert "123456%3AABC-fake-token" in alvos["TELEGRAM_BOT_TOKEN"]
 
 
+def test_fontes_privadas_viram_alvos_pelo_rotulo():
+    from jornal_das_seis.fontes import Fonte
+    from jornal_das_seis.privacidade import alvos_das_fontes_privadas
+
+    privada = Fonte(
+        secao="cidades",
+        nome="Prefeitura de Vila Inventada",
+        cidade="Vila Inventada",
+        tipo="rss",
+        url="https://www.vilainventada.example/feed/",
+        modo="titulo",
+        idioma="pt",
+        privada=True,
+        rotulo="cidade 1",
+    )
+    alvos = alvos_das_fontes_privadas([privada])
+
+    assert list(alvos) == ["cidade 1"]  # o rótulo, nunca o nome
+    assert procurar_em_texto("notícia de Vila Inventada", alvos) == ["cidade 1"]
+    assert procurar_em_texto("ver vilainventada.example", alvos) == ["cidade 1"]
+
+
 def test_variaveis_vazias_sao_ignoradas():
     assert alvos_da_config(_config()) == {}
 

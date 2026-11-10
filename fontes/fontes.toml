@@ -1,5 +1,5 @@
-# Fontes ESCOLHIDAS (Etapa 1, docs/fontes.md). Etapa 2: IA, Tecnologia,
-# Computadores e Economia. Brasil, SP e Cidades entram na Etapa 3; Futebol na 4.
+# Fontes ESCOLHIDAS (Etapa 1, docs/fontes.md): IA, Tecnologia, Computadores,
+# Economia, Brasil e SP. Cidades ficam fora do Git (D-009, D-019); Futebol na Etapa 4.
 #
 # modo = "resumo" -> o trecho pode ir para o LLM | "titulo" -> só título + link (D-010)
 
@@ -131,3 +131,45 @@ tipo = "rss"
 url = "https://feeds.bbci.co.uk/news/business/rss.xml"
 modo = "titulo"
 idioma = "en"
+
+# --- Brasil (Etapa 3; leis, MPs e decretos via notícias oficiais, D-017) -------
+[[fonte]]
+secao = "brasil"
+nome = "Agência Brasil: política"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/politica/feed.xml"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "brasil"
+nome = "Agência Câmara"
+tipo = "rss"
+url = "https://www.camara.leg.br/noticias/rss/ultimas-noticias"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "brasil"
+nome = "Agência Senado"
+tipo = "rss"
+url = "https://www12.senado.leg.br/noticias/rss"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "brasil"
+nome = "Senado: votações"
+tipo = "senado_votacoes"
+url = "https://legis.senado.leg.br/dadosabertos/votacao"
+modo = "resumo"
+idioma = "pt"
+
+# --- Estado de São Paulo (Alesp só via Agência SP por enquanto, D-018) --------
+[[fonte]]
+secao = "sao_paulo"
+nome = "Agência SP"
+tipo = "rss"
+url = "https://www.agenciasp.sp.gov.br/feed/"
+modo = "resumo"
+idioma = "pt"

@@ -10,10 +10,12 @@ import re
 import subprocess
 from collections.abc import Callable
 from pathlib import Path
+from urllib.parse import urlsplit
 
 from pydantic import SecretStr
 
 from jornal_das_seis.config import Config
+from jornal_das_seis.fontes import Fonte
 from jornal_das_seis.log import MASCARA, variantes_url
 
 # Variantes curtas demais dariam falso positivo em qualquer texto.
@@ -48,6 +50,24 @@ def alvos_da_config(config: Config) -> Alvos:
         if campo == "callmebot_phone":
             variantes |= _variantes_de_telefone(segredo)
         alvos[campo.upper()] = {v for v in variantes if len(v) >= TAMANHO_MINIMO}
+    return alvos
+
+
+def alvos_das_fontes_privadas(fontes: list[Fonte]) -> Alvos:
+    """Cidades (D-009): nome, cidade e endereço de cada fonte privada, com o
+    RÓTULO como chave, para a saída da guarda não revelar o nome."""
+    alvos: Alvos = {}
+    for fonte in fontes:
+        if not fonte.privada:
+            continue
+        host = urlsplit(fonte.url).hostname or ""
+        textos = {fonte.nome, host, host.removeprefix("www.")}
+        textos = {t for t in textos if len(t) >= TAMANHO_MINIMO}
+        if fonte.cidade:
+            # Nome de cidade pode ser curto (3 letras). Preferimos um falso
+            # positivo raro a deixar passar o nome.
+            textos.add(fonte.cidade)
+        alvos[fonte.rotulo_publico] = textos
     return alvos
 
 
