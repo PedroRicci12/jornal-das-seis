@@ -120,7 +120,9 @@ def coletar(arquivo: Path, secao: str | None) -> int:
     configurar_logs([])
     fontes = [f for f in carregar_todas_fontes(arquivo) if secao is None or f.secao == secao]
     with httpx.Client() as cliente:
-        resultado = coletar_todas(fontes, cliente, datetime.now(UTC))
+        resultado = coletar_todas(
+            fontes, cliente, datetime.now(UTC), token_futebol=Config().football_data_token
+        )
     sys.stdout.reconfigure(encoding="utf-8")
     print(formatar_coleta(resultado))
     return 0

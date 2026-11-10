@@ -122,3 +122,12 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 ## Nota técnica · Votações do Senado: endpoint novo (Etapa 3)
 - O endpoint `/dadosabertos/plenario/lista/votacao/{data}` foi desativado. O próprio XML dele indica a desativação completa em 01/02/2026 e o substituto `/dadosabertos/votacao`.
 - O coletor usa o endpoint novo, com uma requisição cobrindo ontem e hoje. Não usa a lista nominal de votos nem o campo `resultadoVotacao`, que vem só como uma letra sem significado documentado.
+
+## D-020 · Futebol: uma requisição, filtro local por Brasília (Etapa 4, 2026-11-10)
+- **Fonte:** football-data.org v4. Plano gratuito com 10 requisições/minuto; ao passar do limite, a API responde **HTTP 429** e não cobra. O cadastro não pede dados de pagamento.
+- **Credencial:** o token vai no cabeçalho `X-Auth-Token`, nunca na URL, e está na `Config` como `SecretStr` (Redator e guarda de dados pessoais).
+- **Requisição:** uma só, com `competitions=` das 10 (D-012), de anteontem até depois de amanhã **em UTC**. "Ontem" e "hoje" são decididos localmente pela data de Brasília: um jogo às 21:30 de ontem é 00:30 de hoje em UTC, e um às 22:00 de hoje é 01:00 de amanhã.
+- **Confirmado na API real**, porque a documentação era ambígua:
+  - `competitions=` funciona: a API devolve os filtros aplicados;
+  - **o `dateTo` é exclusivo**: com `dateFrom = dateTo` vieram 0 jogos, e a primeira versão do coletor perderia jogos noturnos de hoje.
+- **Dado estruturado:** `Partida` nunca passa pelo LLM. Placar só para jogo encerrado (`FINISHED`/`AWARDED`). Sem placar nunca vira "0 x 0".

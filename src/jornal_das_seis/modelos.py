@@ -52,6 +52,26 @@ class Indicador(BaseModel):
     link: HttpUrl
 
 
+class Partida(BaseModel):
+    """Jogo de futebol vindo da API. Dado estruturado: nunca passa pelo LLM.
+
+    Placar só existe para jogo encerrado: ausência de placar nunca vira 0 x 0.
+    """
+
+    model_config = ConfigDict(frozen=True)
+
+    id: int
+    competicao: str  # código oficial (ex.: BSA)
+    nome_competicao: str
+    mandante: str
+    visitante: str
+    inicio: datetime  # UTC
+    status: str
+    momento: Literal["ontem", "hoje"]  # em relação à data de Brasília
+    gols_mandante: int | None = None
+    gols_visitante: int | None = None
+
+
 class Resumo(BaseModel):
     """Texto que vai para a edição no lugar do trecho original."""
 

@@ -9,12 +9,21 @@ USER_AGENT = "JornalDasSeis/0.1 (+https://github.com/PedroRicci12/jornal-das-sei
 TIMEOUT = 20.0
 
 
-def baixar(cliente: httpx.Client, url: str, **params: str | int) -> httpx.Response:
-    """GET com o User-Agent do projeto, timeout e redirecionamentos."""
+def baixar(
+    cliente: httpx.Client,
+    url: str,
+    cabecalhos: dict[str, str] | None = None,
+    **params: str | int,
+) -> httpx.Response:
+    """GET com o User-Agent do projeto, timeout e redirecionamentos.
+
+    Credenciais vão em `cabecalhos`, nunca na URL: a URL aparece em logs e
+    mensagens de erro do httpx; os cabeçalhos não.
+    """
     return cliente.get(
         url,
         params=params or None,
-        headers={"User-Agent": USER_AGENT},
+        headers={"User-Agent": USER_AGENT, **(cabecalhos or {})},
         timeout=TIMEOUT,
         follow_redirects=True,
     )
