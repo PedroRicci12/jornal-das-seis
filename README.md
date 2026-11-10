@@ -6,7 +6,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 3 (fundação, levantamento de fontes e coletores de todas as seções de notícias) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 4 (fundação, levantamento de fontes, coletores de todas as seções e futebol) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -66,7 +66,10 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Agências oficiais (Agência Brasil, Câmara, Senado e Agência SP) e votações do Senado pela API nova (a antiga foi desativada em 2026).
   - Cidades como **fontes privadas**: a configuração fica fora do repositório (secret no Actions), os logs públicos mostram só "cidade N" e a guarda de dados pessoais bloqueia o nome de uma cidade num commit.
   - Limitações registradas: diários oficiais sem fonte estável, Alesp só via Agência SP, API da Câmara instável.
-- [ ] Etapa 4: futebol das 10 competições
+- [x] **Etapa 4: futebol das 10 competições.**
+  - Uma requisição ao football-data.org com o token no cabeçalho; resultados de ontem e jogos de hoje decididos pela data de Brasília.
+  - Placar só de jogo encerrado (sem placar nunca vira 0 x 0) e nada de futebol passa pelo LLM.
+  - Testar na API real revelou que o `dateTo` é exclusivo, e a primeira versão perderia jogos noturnos.
 - [ ] Etapa 5: deduplicação, estado e montagem da edição
 - [ ] Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota
 - [ ] Etapa 7: envio com reserva automática

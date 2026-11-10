@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 3 (foundation, source survey, and collectors for every news section) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 4 (foundation, source survey, collectors for every section, and football) are done; see the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -68,7 +68,10 @@ No service requires a credit card, and each one was checked against its official
   - Official agencies (Agência Brasil, Chamber, Senate and São Paulo State) plus Senate votes through the new API (the old one was shut down in 2026).
   - Cities as **private sources**: their configuration lives outside the repository (a secret in Actions), public logs show only "city N", and the personal data guard blocks a city name in a commit.
   - Recorded limitations: no stable source for official gazettes, the state legislature only through the state news agency, and an unstable Chamber API.
-- [ ] Stage 4: football for the 10 competitions
+- [x] **Stage 4: football for the 10 competitions.**
+  - One request to football-data.org with the token in a header; yesterday's results and today's fixtures are decided by the Brasília date.
+  - Scores only for finished matches (a missing score never becomes 0-0), and no football data goes through the LLM.
+  - Testing against the real API revealed that `dateTo` is exclusive, so the first version would have missed late-night matches.
 - [ ] Stage 5: deduplication, state and edition assembly
 - [ ] Stage 6: Gemini summaries, faithfulness test and quota tracking
 - [ ] Stage 7: delivery with automatic fallback
