@@ -1,3 +1,87 @@
 # Jornal das Seis
 
-Jornal pessoal entregue no WhatsApp todo dia às 06:00 (Brasília), montado por GitHub Actions a custo zero.
+Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)**: notícias e decisões públicas resumidas por um LLM, montadas e enviadas por **GitHub Actions**, sem servidor próprio e **a custo zero**.
+
+Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
+
+> **Status:** em construção. A Etapa 0 (fundação) está concluída; veja o [andamento](#andamento).
+
+## Seções da edição
+1. Notícias de IA
+2. Computadores
+3. Tecnologia
+4. Brasil: decisões do governo federal e do Congresso (leis, MPs, decretos, votações)
+5. Estado de São Paulo: governo estadual e Alesp
+6. Cidades: notícias e atos oficiais de 5 cidades escolhidas pelo dono (a lista fica fora do repositório)
+7. Economia: indicadores do Banco Central + notícias
+8. Futebol: resultados de ontem e jogos de hoje das 7 competições do plano gratuito do football-data.org
+
+## Como funciona
+```
+GitHub Actions (cron 05:30, America/Sao_Paulo)
+  → coletores por fonte (RSS e APIs públicas)
+  → normalização (Pydantic) → deduplicação contra o estado
+  → resumo (Gemini Flash-Lite, plano gratuito; sem cota → trecho da fonte)
+  → montagem por seção
+  → envio às 06:00: WhatsApp (CallMeBot) → reserva: Telegram → e-mail
+```
+- **Resumidor** e **Canal** são interfaces (`typing.Protocol`); as implementações são trocáveis e testadas com fakes.
+- O resumo só pode usar o texto da fonte, e a saída é validada com Pydantic. Haverá um teste de fidelidade numa amostra fixa de notícias.
+- Números de economia vêm só da API do Banco Central.
+
+O diagrama completo entra na Etapa 9.
+
+## Custo zero
+Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial antes de entrar.
+
+| Serviço | Uso | Por que é gratuito |
+|---|---|---|
+| GitHub Actions | agendamento, CI | cota gratuita; sem forma de pagamento, o GitHub bloqueia o uso ao esgotar em vez de cobrar |
+| CallMeBot | WhatsApp | API gratuita para uso pessoal, só para o próprio número |
+| Telegram Bot API | canal de reserva | gratuita |
+| Gemini API | resumos (Etapa 6) | plano gratuito; o conteúdo enviado pode ser usado pelo Google, por isso só enviamos notícias públicas |
+| football-data.org | futebol (Etapa 4) | plano gratuito (7 competições) |
+
+## Privacidade e segredos
+- Chaves, telefone e `chat_id` ficam no `.env` local (modelo em [`.env.example`](.env.example)) e nos secrets do GitHub. Nunca entram no repositório nem nos logs.
+- Os logs passam por um filtro que remove segredos, inclusive nas formas URL-encoded, que escapam da máscara do GitHub.
+- Hooks de pre-commit: **gitleaks** e uma **guarda de dados pessoais** que compara cada commit com os valores reais do `.env`. O CI também roda o gitleaks no histórico inteiro.
+
+## Andamento
+- [x] **Etapa 0: fundação.** uv, Ruff, pytest sem rede, CI, interfaces `Canal` e `Resumidor`, primeiras mensagens no WhatsApp e no Telegram, guarda de dados pessoais. Em andamento: teste de uma semana dos limites do CallMeBot ([protocolo](docs/callmebot-teste.md)).
+- [ ] Etapa 1: levantamento de fontes por seção (termos de uso, robots.txt, feeds testados)
+- [ ] Etapa 2: coletores de tecnologia e economia
+- [ ] Etapa 3: coletores de Brasil, São Paulo e cidades
+- [ ] Etapa 4: futebol das 7 competições
+- [ ] Etapa 5: deduplicação, estado e montagem da edição
+- [ ] Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota
+- [ ] Etapa 7: envio com reserva automática
+- [ ] Etapa 8: workflow agendado e 14 dias de medição de entrega
+- [ ] Etapa 9: documentação final
+
+As decisões, com alternativas e trade-offs, estão em [`docs/decisions.md`](docs/decisions.md).
+
+## Rodar localmente
+Requer [uv](https://docs.astral.sh/uv/). O uv instala o Python 3.14 do projeto.
+
+```bash
+uv sync                      # dependências
+uv run pytest                # testes (rede bloqueada)
+uv run ruff check .          # lint
+uv run pre-commit install    # hooks (gitleaks + guarda de dados pessoais + Ruff)
+```
+
+Mensagem de teste (copie `.env.example` para `.env` e preencha antes):
+```bash
+uv run python -m jornal_das_seis enviar-teste --canal console
+uv run python -m jornal_das_seis enviar-teste --canal whatsapp --tamanho 500
+```
+
+## Stack
+Python 3.14 · uv · httpx · Pydantic / pydantic-settings · pytest · Ruff · pre-commit · gitleaks · GitHub Actions
+
+## Feito com Claude Code
+Desenvolvido com o [Claude Code](https://claude.com/claude-code) em modo de aprendizado: plano antes de código, decisões registradas e cada commit revisado e aprovado pelo autor.
+
+## Licença
+[MIT](LICENSE)
