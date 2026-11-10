@@ -51,3 +51,12 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Publicação:** o repositório fica privado até a Etapa 9. Lá, a varredura é refeita; se algo tiver vazado, removemos (reescrita de histórico + rotação de chaves) antes de publicar.
 - **Autoria:** o nome nos metadados dos commits continua, porque já é público no perfil do GitHub.
 - **Limite:** a guarda só protege o que está no `.env` desta máquina e só roda onde os hooks estão instalados.
+
+## D-009 · Lista de cidades fora do repositório (Etapa 0, 2026-11-09)
+- **Contexto:** a seção Cidades lista 5 municípios que, juntos, indicam a região onde o dono mora. Não é um segredo como uma chave, mas é dado de localização.
+- **Escolha:**
+  - Os nomes saem do README e do CLAUDE.md.
+  - Na Etapa 3, a lista e os identificadores das fontes municipais vão para configuração fora do repositório: `.env` local e secret ou variável do GitHub.
+  - Até lá, a lista fica só na memória local do Claude Code.
+- **Pendência:** a lista ainda aparece no histórico, no commit que criou o CLAUDE.md. O repositório é privado. Na Etapa 9, antes de publicar, decidimos se reescrevemos o histórico para removê-la.
+- **Trade-off:** coletores municipais com feeds de prefeituras podem revelar as cidades pelas URLs. A Etapa 3 precisa levar isso em conta, por exemplo mantendo as URLs também na configuração.
