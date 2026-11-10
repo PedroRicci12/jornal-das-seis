@@ -1,0 +1,12 @@
+# Modelo das fontes municipais. Copie para candidatas-cidades.local.toml
+# (ignorado pelo Git: a lista de cidades indica onde o dono mora, ver D-009).
+# Verificar: uv run python scripts/verificar_fontes.py fontes/candidatas-cidades.local.toml \
+#   --saida docs/fontes-cidades.local.md
+
+[[fonte]]
+secao = "cidades"
+nome = "Prefeitura de Cidade Exemplo (notícias)"
+tipo = "rss"
+url = "https://www.exemplo.gov.br/noticias/feed"
+termos = "https://www.exemplo.gov.br/termos-de-uso"
+notas = "Município fictício, só para mostrar o formato."
