@@ -6,7 +6,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 (fundação) e 1 (levantamento de fontes) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 2 (fundação, levantamento de fontes e coletores de tecnologia e economia) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -56,7 +56,12 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - 8 fontes excluídas: por `robots.txt`, por termos que proíbem scraping ou uso por IA, ou por falta de feed.
   - Fontes sem termos localizados entram só com título + link, sem passar pelo LLM.
   - Detalhes em [`docs/fontes.md`](docs/fontes.md).
-- [ ] Etapa 2: coletores de tecnologia e economia
+- [x] **Etapa 2: coletores de tecnologia e economia.**
+  - Interface `Coletor` e coletores RSS/Atom, Hacker News (API oficial) e Banco Central (SGS), com falha isolada por fonte.
+  - Normalização: id estável sem parâmetros de rastreamento, HTML removido, janela de 36 h, itens repetidos removidos.
+  - Fontes no modo "título" nem guardam o conteúdo.
+  - Testes com fixtures sintéticas. Na primeira coleta real, dois bugs apareceram (Selic com data futura, rastreadores da BBC) e viraram testes.
+  - `python -m jornal_das_seis coletar` mostra a coleta sem enviar nada.
 - [ ] Etapa 3: coletores de Brasil, São Paulo e cidades
 - [ ] Etapa 4: futebol das 10 competições
 - [ ] Etapa 5: deduplicação, estado e montagem da edição
@@ -75,6 +80,11 @@ uv sync                      # dependências
 uv run pytest                # testes (rede bloqueada)
 uv run ruff check .          # lint
 uv run pre-commit install    # hooks (gitleaks + guarda de dados pessoais + Ruff)
+```
+
+Coleta real das fontes, sem enviar nada:
+```bash
+uv run python -m jornal_das_seis coletar --secao ia
 ```
 
 Mensagem de teste (copie `.env.example` para `.env` e preencha antes):

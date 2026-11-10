@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 (foundation) and 1 (source survey) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 2 (foundation, source survey, and technology and economy collectors) are done; see the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -58,7 +58,12 @@ No service requires a credit card, and each one was checked against its official
   - 8 sources excluded: by `robots.txt`, by terms that forbid scraping or AI use, or for lacking a feed.
   - Sources whose terms could not be found are included as headline + link only, never sent to the LLM.
   - Details in [`docs/fontes.md`](docs/fontes.md) (in Portuguese).
-- [ ] Stage 2: technology and economy collectors
+- [x] **Stage 2: technology and economy collectors.**
+  - `Coletor` interface plus RSS/Atom, Hacker News (official API) and Central Bank (SGS) collectors, with per-source failure isolation.
+  - Normalization: stable id without tracking parameters, HTML stripped, 36-hour window, duplicates removed.
+  - "Headline-only" sources don't even store their content.
+  - Tests use synthetic fixtures. The first real collection exposed two bugs (Selic rate with a future date, BBC tracking parameters), and both became tests.
+  - `python -m jornal_das_seis coletar` shows a collection without sending anything.
 - [ ] Stage 3: Brazil, São Paulo and city collectors
 - [ ] Stage 4: football for the 10 competitions
 - [ ] Stage 5: deduplication, state and edition assembly
@@ -77,6 +82,11 @@ uv sync                      # dependencies
 uv run pytest                # tests (network blocked)
 uv run ruff check .          # lint
 uv run pre-commit install    # hooks (gitleaks + personal data guard + Ruff)
+```
+
+Real collection from the sources, without sending anything:
+```bash
+uv run python -m jornal_das_seis coletar --secao ia
 ```
 
 Test message (copy `.env.example` to `.env` and fill it in first):
