@@ -19,8 +19,7 @@ import feedparser
 import httpx
 from pydantic import BaseModel
 
-USER_AGENT = "JornalDasSeis/0.1 (+https://github.com/PedroRicci12/jornal-das-seis)"
-TIMEOUT = 20.0
+from jornal_das_seis.http import USER_AGENT, baixar
 
 
 class Candidata(BaseModel):
@@ -55,10 +54,7 @@ def carregar_candidatas(arquivo: Path) -> list[Candidata]:
     return [Candidata(**fonte) for fonte in dados.get("fonte", [])]
 
 
-def _get(cliente: httpx.Client, url: str) -> httpx.Response:
-    return cliente.get(
-        url, headers={"User-Agent": USER_AGENT}, timeout=TIMEOUT, follow_redirects=True
-    )
+_get = baixar
 
 
 @dataclass
