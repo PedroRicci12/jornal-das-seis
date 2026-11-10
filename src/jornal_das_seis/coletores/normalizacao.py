@@ -28,7 +28,13 @@ def link_canonico(url: str) -> str:
 
 def gerar_id(url: str) -> str:
     """Id estável: o mesmo link, com ou sem rastreamento, gera o mesmo id."""
-    return hashlib.sha256(link_canonico(url).encode()).hexdigest()[:20]
+    return id_de_chave(link_canonico(url))
+
+
+def id_de_chave(chave: str) -> str:
+    """Id estável a partir de uma chave própria (ex.: código de uma votação),
+    para quando vários itens apontam para o mesmo link."""
+    return hashlib.sha256(chave.encode()).hexdigest()[:20]
 
 
 class _Texto(HTMLParser):

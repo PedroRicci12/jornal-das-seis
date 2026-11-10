@@ -22,11 +22,13 @@ O texto vai na URL (GET). Uma mensagem longa pode falhar por limite de tamanho d
 |---|---|---|
 | 1 | 500 caracteres | `uv run python -m jornal_das_seis enviar-teste --canal whatsapp --tamanho 500 --mostrar-resposta` |
 | 2 | 1.000 caracteres | igual, com `--tamanho 1000` |
-| 3 | 2.000 caracteres | igual, com `--tamanho 2000` |
-| 4 | 4.000 caracteres | igual, com `--tamanho 4000` |
-| 5 | 8.000 caracteres (ou o último tamanho que funcionou × 1,5, se o dia 4 falhar) | igual, com `--tamanho 8000` |
+| 3 | **1.000 de novo** (o corte cai sempre no caractere 767?) | igual, com `--tamanho 1000` |
+| 4 | 800 caracteres (logo acima do corte observado) | igual, com `--tamanho 800` |
+| 5 | 700 caracteres (abaixo do corte) | igual, com `--tamanho 700` |
 | 6 | 2 mensagens curtas com 10 s de intervalo | `enviar-teste --canal whatsapp` duas vezes, marcando 10 s no relógio |
 | 7 | 2 mensagens curtas com 60 s de intervalo | igual, com 60 s |
+
+**Revisão de 10/11/2026:** o dia 2 cortou em 767 caracteres, com HTTP 200. Os dias 3 a 5 deixaram de dobrar o tamanho (2.000, 4.000 e 8.000 com certeza cortariam) e passaram a **refinar o ponto de corte** e a checar se ele é fixo.
 
 Cada comando imprime:
 - `N caracteres visíveis; texto na URL: M caracteres` (dias 1 a 5);
@@ -37,4 +39,5 @@ Cada comando imprime:
 | Data | Tamanho (caracteres) | Texto na URL | HTTP | Chegou? | Truncou? (último marcador) | Corpo da resposta (resumo) | Observação |
 |---|---|---|---|---|---|---|---|
 | 09/11/2026 17:02 | 500 | 788 | 200 | Sim | Não (chegou `[FIM 500]`) | HTML "Message to: … Text to send: …" (eco do pedido) | A resposta ecoa o telefone, que saiu redigido. Acentos e emojis chegaram certos. |
+| 10/11/2026 17:36 | 1000 | 1578 | 200 | Sim, **incompleta** | **Sim**: parou no caractere 767 (853 bytes UTF-8; 1.221 na URL), depois do `[0500]` e sem `[FIM 1000]`; sem "Ler mais" | HTML "Message to: … Text to send: …" com o texto **inteiro** | **HTTP 200 não garante entrega completa**: o CallMeBot aceitou e ecoou tudo, e o WhatsApp recebeu 77%. |
 | | | | | | | | |

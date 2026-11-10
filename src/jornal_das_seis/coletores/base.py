@@ -42,11 +42,14 @@ def criar_coletor(fonte: Fonte, janela: timedelta = JANELA_PADRAO) -> Coletor:
     from jornal_das_seis.coletores.bcb import ColetorBCB
     from jornal_das_seis.coletores.hackernews import ColetorHackerNews
     from jornal_das_seis.coletores.rss import ColetorRSS
+    from jornal_das_seis.coletores.senado import ColetorSenadoVotacoes
 
     if fonte.tipo == "rss":
         return ColetorRSS(fonte, janela)
     if fonte.tipo == "hackernews":
         return ColetorHackerNews(fonte)
+    if fonte.tipo == "senado_votacoes":
+        return ColetorSenadoVotacoes(fonte)
     return ColetorBCB(fonte)
 
 
@@ -55,16 +58,20 @@ def coletar_todas(
     cliente: httpx.Client,
     agora: datetime,
     janela: timedelta = JANELA_PADRAO,
+    publico: bool = False,
 ) -> ResultadoColeta:
+    """`publico=True` (GitHub Actions): falhas de fontes privadas aparecem só
+    pelo rótulo ("cidade 1"), nunca pelo nome."""
     resultado = ResultadoColeta()
     for fonte in fontes:
+        nome = fonte.rotulo_publico if publico else fonte.nome
         try:
             dados = criar_coletor(fonte, janela).coletar(cliente, agora)
         except ErroColeta as erro:
-            resultado.falhas.append(Falha(fonte.nome, str(erro)))
+            resultado.falhas.append(Falha(nome, str(erro)))
             continue
         except Exception as erro:  # falha isolada: qualquer outro erro também não derruba
-            resultado.falhas.append(Falha(fonte.nome, type(erro).__name__))
+            resultado.falhas.append(Falha(nome, type(erro).__name__))
             continue
         for dado in dados:
             if isinstance(dado, Indicador):

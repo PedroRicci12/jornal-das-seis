@@ -6,7 +6,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 2 (fundação, levantamento de fontes e coletores de tecnologia e economia) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 3 (fundação, levantamento de fontes e coletores de todas as seções de notícias) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -50,7 +50,7 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
 - Hooks de pre-commit: **gitleaks** e uma **guarda de dados pessoais** que compara cada commit com os valores reais do `.env`. O CI também roda o gitleaks no histórico inteiro.
 
 ## Andamento
-- [x] **Etapa 0: fundação.** uv, Ruff, pytest sem rede, CI, interfaces `Canal` e `Resumidor`, primeiras mensagens no WhatsApp e no Telegram, guarda de dados pessoais. Em andamento: teste de uma semana dos limites do CallMeBot ([protocolo](docs/callmebot-teste.md)).
+- [x] **Etapa 0: fundação.** uv, Ruff, pytest sem rede, CI, interfaces `Canal` e `Resumidor`, primeiras mensagens no WhatsApp e no Telegram, guarda de dados pessoais. Em andamento: teste de uma semana dos limites do CallMeBot ([protocolo](docs/callmebot-teste.md)). Primeiro achado: uma mensagem de 1.000 caracteres chegou cortada no 767º caractere, mesmo com HTTP 200.
 - [x] **Etapa 1: levantamento de fontes.**
   - 31 candidatas testadas com um verificador reprodutível (`robots.txt` pela RFC 9309, uma requisição por fonte) e com os termos de uso lidos.
   - 8 fontes excluídas: por `robots.txt`, por termos que proíbem scraping ou uso por IA, ou por falta de feed.
@@ -62,7 +62,10 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Fontes no modo "título" nem guardam o conteúdo.
   - Testes com fixtures sintéticas. Na primeira coleta real, dois bugs apareceram (Selic com data futura, rastreadores da BBC) e viraram testes.
   - `python -m jornal_das_seis coletar` mostra a coleta sem enviar nada.
-- [ ] Etapa 3: coletores de Brasil, São Paulo e cidades
+- [x] **Etapa 3: coletores de Brasil, São Paulo e cidades.**
+  - Agências oficiais (Agência Brasil, Câmara, Senado e Agência SP) e votações do Senado pela API nova (a antiga foi desativada em 2026).
+  - Cidades como **fontes privadas**: a configuração fica fora do repositório (secret no Actions), os logs públicos mostram só "cidade N" e a guarda de dados pessoais bloqueia o nome de uma cidade num commit.
+  - Limitações registradas: diários oficiais sem fonte estável, Alesp só via Agência SP, API da Câmara instável.
 - [ ] Etapa 4: futebol das 10 competições
 - [ ] Etapa 5: deduplicação, estado e montagem da edição
 - [ ] Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota

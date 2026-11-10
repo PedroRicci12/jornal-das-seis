@@ -100,3 +100,25 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 ## Nota técnica · Séries do BCB pedidas por intervalo (Etapa 2)
 - Na primeira coleta real, `ultimos/1` da série 432 (Selic meta) devolveu **09/12/2026**, porque a série vem preenchida até a próxima reunião do Copom.
 - Agora o coletor pede os últimos 90 dias **até hoje** e usa o último ponto com data até hoje. Os 90 dias cobrem séries mensais como o IPCA.
+
+## D-017 · Leis, MPs e decretos via notícias oficiais (Etapa 3, 2026-11-10)
+- **Contexto:** o INLABS (Diário Oficial da União) estava em manutenção, e o Diário Oficial de SP só tem uma API interna, sem documentação.
+- **Escolha:** a seção Brasil usa Agência Brasil (política), Agência Câmara, Agência Senado e a API de votações do Senado. Os diários oficiais ficam pendentes até haver fonte estável e documentada.
+
+## D-018 · Alesp só pela Agência SP, por enquanto (Etapa 3)
+- **Contexto:** a Alesp não tem RSS. Os dados abertos dela são arquivos XML completos, de 29 a 81 MB, regenerados todo dia.
+- **Escolha:** sem fonte própria por enquanto. A Alesp aparece quando a Agência SP noticia. **Limitação registrada.**
+
+## D-019 · Cidades como fontes privadas (Etapa 3)
+- **Escolha:**
+  - as fontes municipais ficam em `fontes/cidades.local.toml` (fora do Git) e, no GitHub Actions, no secret `FONTES_CIDADES`;
+  - toda fonte desse arquivo é marcada `privada` e ganha um rótulo ("cidade 1", "cidade 2"…);
+  - no modo público (Actions), falhas aparecem só pelo rótulo, e o Redator dos logs recebe nomes, cidades e endereços para mascarar;
+  - declarar `privada = true` no arquivo público é erro;
+  - a guarda de dados pessoais passou a conhecer as fontes privadas, e um nome de cidade num commit é bloqueado.
+- **Modo:** os 3 portais com RSS não publicam termos de uso, então entram como **título** (D-010).
+- **Fora:** 2 cidades sem feed. Querido Diário segue pendente (falha de TLS em 10/11).
+
+## Nota técnica · Votações do Senado: endpoint novo (Etapa 3)
+- O endpoint `/dadosabertos/plenario/lista/votacao/{data}` foi desativado. O próprio XML dele indica a desativação completa em 01/02/2026 e o substituto `/dadosabertos/votacao`.
+- O coletor usa o endpoint novo, com uma requisição cobrindo ontem e hoje. Não usa a lista nominal de votos nem o campo `resultadoVotacao`, que vem só como uma letra sem significado documentado.
