@@ -3,7 +3,8 @@
 import argparse
 import logging
 import sys
-from datetime import datetime
+from datetime import UTC, datetime
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -12,12 +13,17 @@ from jornal_das_seis.canais.base import Canal, ErroDeEnvio
 from jornal_das_seis.canais.callmebot import CanalCallMeBot
 from jornal_das_seis.canais.console import CanalConsole
 from jornal_das_seis.canais.telegram import CanalTelegram
+from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
+from jornal_das_seis.fontes import carregar_fontes
+from jornal_das_seis.inspecao import formatar_coleta
 from jornal_das_seis.log import configurar_logs
+from jornal_das_seis.modelos import Secao
 from jornal_das_seis.privacidade import alvos_da_config, redigir_com_alvos
 from jornal_das_seis.texto_teste import MINIMO, gerar_texto_teste, tamanho_na_url
 
 FUSO = ZoneInfo("America/Sao_Paulo")
+ARQUIVO_FONTES = Path("fontes/fontes.toml")
 log = logging.getLogger("jornal_das_seis")
 
 
@@ -98,10 +104,26 @@ def main(argv: list[str] | None = None) -> int:
         help="mostra o início (redigido) da resposta do canal. Rode só no seu terminal",
     )
 
+    coleta = sub.add_parser("coletar", help="coleta as fontes e mostra o resultado (não envia)")
+    coleta.add_argument("--secao", choices=[s.value for s in Secao], help="só esta seção")
+    coleta.add_argument("--fontes", type=Path, default=ARQUIVO_FONTES, help="TOML de fontes")
+
     args = parser.parse_args(argv)
     if args.comando == "enviar-teste":
         return enviar_teste(args.canal, args.tamanho, args.mostrar_resposta)
+    if args.comando == "coletar":
+        return coletar(args.fontes, args.secao)
     return 2
+
+
+def coletar(arquivo: Path, secao: str | None) -> int:
+    configurar_logs([])
+    fontes = [f for f in carregar_fontes(arquivo) if secao is None or f.secao == secao]
+    with httpx.Client() as cliente:
+        resultado = coletar_todas(fontes, cliente, datetime.now(UTC))
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(formatar_coleta(resultado))
+    return 0
 
 
 if __name__ == "__main__":
