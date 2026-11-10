@@ -19,7 +19,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from jornal_das_seis.modelos import Idioma, Modo, Secao
 
-TipoFonte = Literal["rss", "hackernews", "bcb_sgs", "senado_votacoes"]
+TipoFonte = Literal["rss", "hackernews", "bcb_sgs", "senado_votacoes", "football_data"]
 ARQUIVO_PRIVADO_PADRAO = Path("fontes/cidades.local.toml")
 
 
@@ -34,6 +34,7 @@ class Fonte(BaseModel):
     idioma: Idioma
     max_itens: int = Field(default=10, ge=1, le=50)
     unidade: str | None = None  # só para indicadores (bcb_sgs)
+    competicoes: list[str] = []  # só para football_data (códigos oficiais, D-012)
     cidade: str | None = None  # só em fontes privadas: nome a esconder dos logs
     privada: bool = False
     rotulo: str | None = None
