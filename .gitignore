@@ -10,6 +10,9 @@
 *.local.toml
 *.local.md
 
+# Estado local de envios (no Actions vive na branch `estado`, D-021)
+.estado/
+
 # Saídas locais
 edicoes/
 *.log
