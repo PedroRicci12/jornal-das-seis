@@ -25,13 +25,14 @@ uv run pytest tests/test_x.py::test_y     # um teste
 uv run ruff check . --fix                 # lint
 uv run ruff format .                      # formatação
 uv run python -m jornal_das_seis coletar [--secao ia]   # coleta real e relatório (não envia, sem LLM)
+uv run python -m jornal_das_seis edicao                 # edição de hoje (não envia, não grava estado)
 ```
 Fontes ativas: `fontes/fontes.toml` (uma `[[fonte]]` por fonte, com `modo` e `idioma`). As cidades são **fontes privadas** em `fontes/cidades.local.toml` (fora do Git; no Actions, secret `FONTES_CIDADES`), carregadas por `carregar_todas_fontes` e mostradas em log público só como "cidade N" (`coletar_todas(..., publico=True)`). Coletores em `src/jornal_das_seis/coletores/` implementam o Protocol `Coletor` e devolvem `Item` (notícia), `Indicador` (BCB) ou `Partida` (futebol). Só `Item` com `modo="resumo"` pode ir ao LLM. `coletar_todas` isola falhas por fonte.
 O README existe em português (`README.md`) e inglês (`README.en.md`): ao fechar cada etapa, atualize os dois.
 
 CI (`.github/workflows/ci.yml`) roda `uv sync --locked`, `ruff check`, `ruff format --check` e `pytest`. Se mudar dependências, commite o `uv.lock` atualizado.
 
-Edição local sem enviar: comando `/edicao-teste` (a partir da Etapa 5).
+Edição local sem enviar: `/edicao-teste` (`.claude/commands/edicao-teste.md`). Pipeline da edição: `deduplicar` → `selecionar` (3 por seção) → resumidor → `montar_blocos` → `dividir_mensagens` (limite 700, D-023), em `edicao.gerar_edicao`. O estado (`estado.py`) guarda só hashes e datas e **só é gravado depois de um envio bem-sucedido**.
 
 ## Regra inegociável: custo zero
 Nenhum centavo, nenhum serviço que peça cartão. Antes de adotar qualquer serviço, confirme na **documentação oficial** que o uso previsto é gratuito e que, ao passar da cota, o serviço **recusa** em vez de cobrar. Se algo só funciona pagando, avise e proponha alternativa gratuita.

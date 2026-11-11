@@ -1,0 +1,196 @@
+"""Seleção por seção, montagem da edição e divisão em mensagens (D-022, D-023)."""
+
+from datetime import UTC, date, datetime, timedelta
+
+import pytest
+
+from jornal_das_seis.modelos import Indicador, Item, Partida, Resumo, Secao
+from jornal_das_seis.montagem import (
+    Bloco,
+    dividir_mensagens,
+    montar_blocos,
+)
+from jornal_das_seis.selecao import selecionar
+
+AGORA = datetime(2026, 11, 11, 9, 0, tzinfo=UTC)
+HOJE = date(2026, 11, 11)  # quarta-feira
+
+
+def _item(
+    n, secao=Secao.IA, fonte="Fonte A", horas=0, modo="resumo", titulo=None, trecho="Trecho."
+):
+    return Item(
+        id=f"id{n}",
+        secao=secao,
+        fonte=fonte,
+        titulo=titulo or f"Título {n}",
+        link=f"https://x.example/noticia/{n}",
+        trecho=trecho if modo == "resumo" else "",
+        publicado_em=AGORA - timedelta(hours=horas),
+        modo=modo,
+    )
+
+
+# --- seleção ------------------------------------------------------------------
+
+
+def test_selecao_alterna_fontes_e_prefere_recentes():
+    itens = [
+        _item(1, fonte="A", horas=1),
+        _item(2, fonte="A", horas=2),
+        _item(3, fonte="A", horas=3),
+        _item(4, fonte="B", horas=10),
+        _item(5, fonte="B", horas=5),
+    ]
+    escolhidos = selecionar(itens, por_secao=3)
+    # rodízio A, B, A, sempre o mais recente de cada fonte
+    assert [i.id for i in escolhidos] == ["id1", "id5", "id2"]
+
+
+def test_selecao_respeita_limite_por_secao_e_mantem_ordem_das_secoes():
+    itens = [_item(n, secao=Secao.TECNOLOGIA) for n in range(5)] + [_item(9, secao=Secao.IA)]
+    escolhidos = selecionar(itens, por_secao=3)
+    assert [i.secao for i in escolhidos] == [Secao.IA] + [Secao.TECNOLOGIA] * 3
+
+
+# --- montagem -------------------------------------------------------------------
+
+
+def _resumos(itens):
+    return {i.id: Resumo(item_id=i.id, texto=i.trecho, com_resumo=False) for i in itens}
+
+
+def test_cabecalho_ordem_das_secoes_e_secao_vazia_omitida():
+    itens = [_item(1, secao=Secao.ECONOMIA), _item(2, secao=Secao.IA)]
+    blocos = montar_blocos(HOJE, itens, _resumos(itens), [], [], [])
+    texto = "\n".join(b.texto for b in blocos)
+
+    assert blocos[0].texto == "*Jornal das Seis* · qua, 11/11/2026"
+    assert texto.index("*IA*") < texto.index("*Economia*")
+    assert "*Futebol*" not in texto and "*Cidades*" not in texto
+
+
+def test_item_resumo_tem_texto_marcado_e_link():
+    item = _item(1, trecho="Um trecho da fonte.")
+    [_, cab, bloco] = montar_blocos(HOJE, [item], _resumos([item]), [], [], [])
+    assert cab.cabecalho and cab.texto == "*IA*"
+    assert bloco.texto == (
+        "• *Título 1*\nUm trecho da fonte. _(sem resumo)_\nhttps://x.example/noticia/1"
+    )
+    assert bloco.curto == "• *Título 1*\nhttps://x.example/noticia/1"
+
+
+def test_item_modo_titulo_so_titulo_e_link():
+    item = _item(1, modo="titulo")
+    bloco = montar_blocos(HOJE, [item], {}, [], [], [])[-1]
+    assert bloco.texto == "• *Título 1*\nhttps://x.example/noticia/1"
+    assert "sem resumo" not in bloco.texto
+
+
+def test_texto_do_resumo_e_cortado():
+    item = _item(1, trecho="palavra " * 60)
+    bloco = montar_blocos(HOJE, [item], _resumos([item]), [], [], [])[-1]
+    linha_texto = bloco.texto.splitlines()[1]
+    assert len(linha_texto) <= 150 + len(" _(sem resumo)_")
+
+
+def test_indicadores_e_futebol_sem_placar_nunca_zero():
+    indicadores = [
+        Indicador(
+            nome="Selic meta",
+            valor=13.75,
+            unidade="% a.a.",
+            data_referencia=date(2026, 11, 10),
+            fonte="BCB",
+            link="https://api.bcb.gov.br/x",
+        ),
+    ]
+    partidas = [
+        Partida(
+            id=1,
+            competicao="PL",
+            nome_competicao="Premier League",
+            mandante="A",
+            visitante="B",
+            inicio=datetime(2026, 11, 10, 19, tzinfo=UTC),
+            status="FINISHED",
+            momento="ontem",
+            gols_mandante=2,
+            gols_visitante=1,
+        ),
+        Partida(
+            id=2,
+            competicao="PL",
+            nome_competicao="Premier League",
+            mandante="C",
+            visitante="D",
+            inicio=datetime(2026, 11, 10, 20, tzinfo=UTC),
+            status="POSTPONED",
+            momento="ontem",
+        ),
+    ]
+    texto = "\n".join(b.texto for b in montar_blocos(HOJE, [], {}, indicadores, partidas, []))
+
+    assert "Selic meta: 13,75 % a.a. (10/11/2026)" in texto
+    assert "_Premier League_" in texto
+    assert "Ontem: A 2 x 1 B" in texto
+    assert "Ontem: C x D (adiado)" in texto
+    assert "0 x 0" not in texto
+
+
+def test_rodape_lista_fontes_indisponiveis():
+    blocos = montar_blocos(HOJE, [], {}, [], [], ["Agência X", "Fonte Y"])
+    assert blocos[-1].texto == "_Fontes indisponíveis hoje: Agência X, Fonte Y_"
+
+
+# --- divisão em mensagens ---------------------------------------------------------
+
+
+def _blocos_grandes(n: int) -> list[Bloco]:
+    blocos = [Bloco("*Jornal das Seis* · qua, 11/11/2026"), Bloco("*IA*", cabecalho=True)]
+    for i in range(n):
+        texto = f"• *Título {i} com ção e 📰*\n" + ("ação " * 20) + f"\nhttps://x.example/{i}"
+        blocos.append(Bloco(texto, curto=f"• *Título {i}*\nhttps://x.example/{i}"))
+    return blocos
+
+
+@pytest.mark.parametrize("limite", [300, 700])
+def test_toda_mensagem_cabe_no_limite_e_nenhum_item_e_partido(limite):
+    blocos = _blocos_grandes(12)
+    mensagens = dividir_mensagens(blocos, limite)
+
+    assert len(mensagens) > 1
+    assert all(len(m) <= limite for m in mensagens)
+    for i in range(12):  # cada item inteiro em exatamente uma mensagem
+        assert sum(f"https://x.example/{i}\n" in m + "\n" for m in mensagens) == 1
+
+
+def test_partes_numeradas():
+    mensagens = dividir_mensagens(_blocos_grandes(12), 700)
+    total = len(mensagens)
+    assert mensagens[0].startswith(f"(1/{total}) ")
+    assert mensagens[-1].startswith(f"({total}/{total}) ")
+
+
+def test_cabecalho_de_secao_nunca_fica_orfao():
+    blocos = [Bloco("x" * 250), Bloco("*IA*", cabecalho=True), Bloco("y" * 250)]
+    mensagens = dividir_mensagens(blocos, 300)
+    for m in mensagens:
+        assert not m.rstrip().endswith("*IA*")
+    assert any("*IA*\n" + "y" * 10 in m for m in mensagens)
+
+
+def test_bloco_gigante_perde_o_texto_e_depois_e_quebrado_em_linhas():
+    curto = "• *Título*\nhttps://x.example/curto"
+    grande = Bloco("• *Título*\n" + "z" * 900 + "\nhttps://x.example/curto", curto=curto)
+    [msg] = dividir_mensagens([grande], 300)
+    assert msg == curto
+
+    sem_curto = Bloco("linha1 " + "k" * 500 + "\nlinha2")
+    mensagens = dividir_mensagens([sem_curto], 300)
+    assert all(len(m) <= 300 for m in mensagens)
+    assert "".join(m.split(") ", 1)[-1] for m in mensagens).replace("\n", "").startswith("linha1")
+
+
+def test_uma_mensagem_so_nao_tem_numeracao():
+    assert dividir_mensagens([Bloco("curta")], 700) == ["curta"]
