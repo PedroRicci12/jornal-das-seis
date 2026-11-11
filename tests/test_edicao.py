@@ -1,0 +1,66 @@
+"""Edição de ponta a ponta: coleta (fake) → dedup → seleção → resumo → mensagens."""
+
+from datetime import UTC, date, datetime, timedelta
+
+from jornal_das_seis.coletores.base import Falha, ResultadoColeta
+from jornal_das_seis.edicao import gerar_edicao
+from jornal_das_seis.estado import Estado
+from jornal_das_seis.modelos import Item, Secao
+from jornal_das_seis.resumidor import ResumidorSemResumo
+
+AGORA = datetime(2026, 11, 11, 9, 0, tzinfo=UTC)
+HOJE = date(2026, 11, 11)
+
+
+def _item(n, secao=Secao.BRASIL, fonte="Agência A", titulo=None):
+    return Item(
+        id=f"id{n}",
+        secao=secao,
+        fonte=fonte,
+        titulo=titulo or f"Notícia {n}",
+        link=f"https://x.example/{n}",
+        trecho=f"Trecho {n}.",
+        publicado_em=AGORA - timedelta(hours=n),
+        modo="resumo",
+    )
+
+
+def _coleta():
+    return ResultadoColeta(
+        itens=[
+            _item(1),
+            _item(2, fonte="Agência B", titulo="Notícia 1"),  # mesmo título: repetido
+            _item(3),
+            _item(4),
+            _item(5),  # 4 itens únicos em Brasil -> só 3 entram
+            _item(6, secao=Secao.IA),
+        ],
+        falhas=[Falha("Fonte Fora do Ar", "HTTP 503")],
+    )
+
+
+def test_edicao_completa_respeita_limite_dedup_e_selecao():
+    edicao = gerar_edicao(_coleta(), Estado(), ResumidorSemResumo(), HOJE, limite=700)
+
+    assert [i.id for i in edicao.itens] == ["id6", "id1", "id3", "id4"]  # IA, depois 3 de Brasil
+    assert all(len(m) <= 700 for m in edicao.mensagens)
+    texto = "\n".join(edicao.mensagens)
+    assert texto.count("Notícia 1*") == 1
+    assert "https://x.example/5" not in texto
+    assert "_(sem resumo)_" in texto
+    assert "Fontes indisponíveis hoje: Fonte Fora do Ar" in texto
+
+
+def test_segunda_execucao_com_o_estado_da_primeira_nao_repete():
+    estado = Estado()
+    primeira = gerar_edicao(_coleta(), estado, ResumidorSemResumo(), HOJE)
+    estado.registrar(primeira.itens, HOJE)  # o que o envio (Etapa 7) fará após sucesso
+
+    segunda = gerar_edicao(_coleta(), estado, ResumidorSemResumo(), HOJE)
+    assert [i.id for i in segunda.itens] == ["id5"]  # só o que sobrou
+
+
+def test_gerar_edicao_nao_altera_o_estado():
+    estado = Estado()
+    gerar_edicao(_coleta(), estado, ResumidorSemResumo(), HOJE)
+    assert estado.links == {} and estado.titulos == {}

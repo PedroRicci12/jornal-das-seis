@@ -15,11 +15,15 @@ from jornal_das_seis.canais.console import CanalConsole
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
+from jornal_das_seis.edicao import formatar_edicao, gerar_edicao
+from jornal_das_seis.estado import ARQUIVO_LOCAL, Estado
 from jornal_das_seis.fontes import carregar_todas_fontes
 from jornal_das_seis.inspecao import formatar_coleta
 from jornal_das_seis.log import configurar_logs
 from jornal_das_seis.modelos import Secao
+from jornal_das_seis.montagem import LIMITE_MENSAGEM
 from jornal_das_seis.privacidade import alvos_da_config, redigir_com_alvos
+from jornal_das_seis.resumidor import ResumidorSemResumo
 from jornal_das_seis.texto_teste import MINIMO, gerar_texto_teste, tamanho_na_url
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -108,7 +112,16 @@ def main(argv: list[str] | None = None) -> int:
     coleta.add_argument("--secao", choices=[s.value for s in Secao], help="só esta seção")
     coleta.add_argument("--fontes", type=Path, default=ARQUIVO_FONTES, help="TOML de fontes")
 
+    ed = sub.add_parser(
+        "edicao", help="monta a edição de hoje e mostra (não envia, não grava estado)"
+    )
+    ed.add_argument("--fontes", type=Path, default=ARQUIVO_FONTES, help="TOML de fontes")
+    ed.add_argument("--estado", type=Path, default=ARQUIVO_LOCAL, help="estado a consultar")
+    ed.add_argument("--limite", type=int, default=LIMITE_MENSAGEM, help="caracteres por mensagem")
+
     args = parser.parse_args(argv)
+    if args.comando == "edicao":
+        return edicao(args.fontes, args.estado, args.limite)
     if args.comando == "enviar-teste":
         return enviar_teste(args.canal, args.tamanho, args.mostrar_resposta)
     if args.comando == "coletar":
@@ -125,6 +138,29 @@ def coletar(arquivo: Path, secao: str | None) -> int:
         )
     sys.stdout.reconfigure(encoding="utf-8")
     print(formatar_coleta(resultado))
+    return 0
+
+
+def edicao(arquivo: Path, caminho_estado: Path, limite: int) -> int:
+    """Edição local: coleta real, sem LLM (Etapa 6), sem envio e sem gravar estado."""
+    configurar_logs([])
+    agora = datetime.now(UTC)
+    with httpx.Client() as cliente:
+        coleta = coletar_todas(
+            carregar_todas_fontes(arquivo),
+            cliente,
+            agora,
+            token_futebol=Config().football_data_token,
+        )
+    resultado = gerar_edicao(
+        coleta,
+        Estado.carregar(caminho_estado),
+        ResumidorSemResumo(),
+        agora.astimezone(FUSO).date(),
+        limite=limite,
+    )
+    sys.stdout.reconfigure(encoding="utf-8")
+    print(formatar_edicao(resultado, limite))
     return 0
 
 
