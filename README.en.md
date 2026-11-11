@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 4 (foundation, source survey, collectors for every section, and football) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 5 (foundation, sources, collectors, football and edition assembly) are done; see the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -72,7 +72,10 @@ No service requires a credit card, and each one was checked against its official
   - One request to football-data.org with the token in a header; yesterday's results and today's fixtures are decided by the Brasília date.
   - Scores only for finished matches (a missing score never becomes 0-0), and no football data goes through the LLM.
   - Testing against the real API revealed that `dateTo` is exclusive, so the first version would have missed late-night matches.
-- [ ] Stage 5: deduplication, state and edition assembly
+- [x] **Stage 5: deduplication, state and edition assembly.**
+  - Deduplication by link or normalized headline against a 30-day state that stores only hashes and dates, never headlines.
+  - 3 items per section, rotating across sources; WhatsApp formatting; messages of at most 700 characters, never splitting an item.
+  - An `edicao` command and a `/edicao-teste` Claude Code command build today's edition locally without sending.
 - [ ] Stage 6: Gemini summaries, faithfulness test and quota tracking
 - [ ] Stage 7: delivery with automatic fallback
 - [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
@@ -90,10 +93,12 @@ uv run ruff check .          # lint
 uv run pre-commit install    # hooks (gitleaks + personal data guard + Ruff)
 ```
 
-Real collection from the sources, without sending anything:
+Real collection and today's edition, without sending anything:
 ```bash
 uv run python -m jornal_das_seis coletar --secao ia
+uv run python -m jornal_das_seis edicao
 ```
+In Claude Code, `/edicao-teste` does the same and summarizes the result.
 
 Test message (copy `.env.example` to `.env` and fill it in first):
 ```bash

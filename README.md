@@ -6,7 +6,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 4 (fundação, levantamento de fontes, coletores de todas as seções e futebol) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 5 (fundação, fontes, coletores, futebol e montagem da edição) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -70,7 +70,10 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Uma requisição ao football-data.org com o token no cabeçalho; resultados de ontem e jogos de hoje decididos pela data de Brasília.
   - Placar só de jogo encerrado (sem placar nunca vira 0 x 0) e nada de futebol passa pelo LLM.
   - Testar na API real revelou que o `dateTo` é exclusivo, e a primeira versão perderia jogos noturnos.
-- [ ] Etapa 5: deduplicação, estado e montagem da edição
+- [x] **Etapa 5: deduplicação, estado e montagem da edição.**
+  - Deduplicação por link ou título normalizado, contra o estado de 30 dias. O estado guarda só hashes e datas, nunca títulos.
+  - 3 itens por seção em rodízio entre fontes, formatação para WhatsApp e divisão em mensagens de no máximo 700 caracteres, sem partir item.
+  - Comando `edicao` e `/edicao-teste` no Claude Code: a edição de hoje gerada localmente, sem enviar.
 - [ ] Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota
 - [ ] Etapa 7: envio com reserva automática
 - [ ] Etapa 8: workflow agendado e 14 dias de medição de entrega
@@ -88,10 +91,12 @@ uv run ruff check .          # lint
 uv run pre-commit install    # hooks (gitleaks + guarda de dados pessoais + Ruff)
 ```
 
-Coleta real das fontes, sem enviar nada:
+Coleta real das fontes e edição de hoje, sem enviar nada:
 ```bash
 uv run python -m jornal_das_seis coletar --secao ia
+uv run python -m jornal_das_seis edicao
 ```
+No Claude Code, `/edicao-teste` faz o mesmo e resume o resultado.
 
 Mensagem de teste (copie `.env.example` para `.env` e preencha antes):
 ```bash

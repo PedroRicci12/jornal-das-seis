@@ -131,3 +131,28 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - `competitions=` funciona: a API devolve os filtros aplicados;
   - **o `dateTo` é exclusivo**: com `dateFrom = dateTo` vieram 0 jogos, e a primeira versão do coletor perderia jogos noturnos de hoje.
 - **Dado estruturado:** `Partida` nunca passa pelo LLM. Placar só para jogo encerrado (`FINISHED`/`AWARDED`). Sem placar nunca vira "0 x 0".
+
+## D-021 · Estado na branch `estado`, só com hashes e datas (Etapa 5, 2026-11-11)
+- **Contexto:** o GitHub Actions não guarda arquivos entre execuções.
+- **Alternativas:**
+  - arquivo na `main`: um commit por dia no histórico do portfólio;
+  - cache do Actions: pode ser apagado, e as notícias repetiriam;
+  - **branch separada**.
+- **Escolha:** um JSON (`enviados.json`) numa branch `estado`, atualizado pelo workflow na Etapa 8. O push diário também conta como atividade e evita que o cron seja desativado após 60 dias. Localmente, o arquivo fica em `.estado/enviados.json`, ignorado pelo Git.
+- **Privacidade:** o arquivo guarda **só hashes** (do link canônico e do título normalizado) e datas, nunca título nem link. Um título municipal revelaria a cidade (D-009). Há um teste para isso.
+- **Retenção:** 30 dias. Registros mais antigos são podados.
+- **Quando grava:** a edição **não** grava o estado. Os itens só viram "enviados" depois de um envio bem-sucedido (Etapa 7).
+
+## D-022 · 3 itens por seção (Etapa 5; revisa a D-013)
+- **Contexto:** com o corte observado no CallMeBot (~767 caracteres) e o link completo em cada item, cabem 2 a 3 itens por mensagem.
+- **Escolha:** até 3 itens por seção, escolhidos em **rodízio entre as fontes**, do mais recente para o mais antigo.
+- **Na prática (11/11):** 21 itens em 12 mensagens, todas abaixo de 700 caracteres.
+
+## D-023 · Limite provisório de 700 caracteres por mensagem (Etapa 5)
+- **Escolha:** `LIMITE_MENSAGEM = 700`, abaixo dos 767 observados. O número da parte (`(3/12) `) entra no cálculo.
+- **Regras da divisão:** um item nunca é partido e um título de seção nunca fica sozinho no fim de uma mensagem. Um item maior que o limite perde o texto do resumo; se ainda assim não couber, é quebrado em linhas.
+- **Revisão:** o valor final sai do fim da semana de teste do CallMeBot.
+
+## D-024 · Deduplicação por link ou título normalizado (Etapa 5)
+- **Escolha:** um item repete outro se tem o mesmo id (link sem rastreadores) **ou** o mesmo título depois de normalizado (minúsculas, sem acentos, sem pontuação). A comparação vale dentro da edição e contra o estado. Fica a primeira ocorrência, na ordem das fontes.
+- **Limite consciente:** títulos só parecidos continuam como itens separados. Comparação aproximada poderia juntar notícias diferentes.
