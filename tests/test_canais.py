@@ -152,3 +152,32 @@ def test_todos_os_canais_cumprem_a_interface():
 
     for canal in (CanalConsole(io.StringIO()), _callmebot(handler), _telegram(handler)):
         assert isinstance(canal, Canal)
+
+
+# --- diagnóstico do 403 (12/11): o corpo do erro fica guardado, fora da mensagem ---
+
+
+def test_callmebot_erro_guarda_o_corpo_mas_nao_o_coloca_na_mensagem():
+    corpo = f"<p>Message to: {TELEFONE}<p>Error: too many messages. Try again later."
+    canal = _callmebot(lambda request: httpx.Response(403, text=corpo))
+
+    with pytest.raises(ErroDeEnvio) as exc:
+        canal.enviar("teste")
+
+    assert str(exc.value) == "whatsapp: HTTP 403"  # a mensagem continua limpa
+    assert "too many messages" in exc.value.detalhe  # o corpo fica só no atributo
+    assert len(exc.value.detalhe) <= 300
+
+
+def test_resposta_de_erro_mostrada_no_teste_sai_redigida():
+    from jornal_das_seis.__main__ import _detalhe_redigido
+    from jornal_das_seis.config import Config
+
+    config = Config(
+        _env_file=None, callmebot_phone=SecretStr(TELEFONE), callmebot_apikey=SecretStr(APIKEY)
+    )
+    erro = ErroDeEnvio(
+        "whatsapp: HTTP 403", detalhe=f"<p>Message to: {TELEFONE}<p>apikey {APIKEY} blocked"
+    )
+    texto = _detalhe_redigido(erro, config)
+    assert TELEFONE not in texto and APIKEY not in texto and "blocked" in texto

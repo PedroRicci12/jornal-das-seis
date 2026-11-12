@@ -17,9 +17,15 @@ PARAGRAFO = (
     "Edição de teste do Jornal das Seis 📰 com ação, coração, café, avô e pão. "
     "Notícias públicas de economia, tecnologia e futebol ⚽ chegam às seis da manhã. "
 )
+# Dia 5 do teste do CallMeBot: só ASCII (1 caractere = 1 byte = 1 unidade UTF-16),
+# para separar um limite em caracteres (768) de um limite em bytes (854).
+PARAGRAFO_ASCII = (
+    "Edicao de teste do Jornal das Seis com acao, coracao, cafe, avo e pao. "
+    "Noticias publicas de economia, tecnologia e futebol chegam as seis da manha. "
+)
 
 
-def gerar_texto_teste(tamanho: int, agora: datetime) -> str:
+def gerar_texto_teste(tamanho: int, agora: datetime, ascii_puro: bool = False) -> str:
     """Devolve exatamente `tamanho` caracteres (pontos de código Unicode)."""
     if tamanho < MINIMO:
         raise ValueError(f"tamanho mínimo é {MINIMO}")
@@ -27,7 +33,7 @@ def gerar_texto_teste(tamanho: int, agora: datetime) -> str:
     texto = f"Teste {tamanho} caracteres ({agora:%d/%m %H:%M}). "
     fim = f" [FIM {tamanho}]"
     limite = tamanho - len(fim)
-    fonte = cycle(PARAGRAFO)
+    fonte = cycle(PARAGRAFO_ASCII if ascii_puro else PARAGRAFO)
     proximo = INTERVALO_MARCADOR
 
     while len(texto) < limite:
