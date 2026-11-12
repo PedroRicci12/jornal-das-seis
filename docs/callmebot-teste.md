@@ -24,9 +24,11 @@ O texto vai na URL (GET). Uma mensagem longa pode falhar por limite de tamanho d
 | 2 | 1.000 caracteres | igual, com `--tamanho 1000` |
 | 3 | **1.000 de novo** (o corte cai sempre no caractere 767?) | igual, com `--tamanho 1000` |
 | 4 | 800 caracteres (logo acima do corte observado) | igual, com `--tamanho 800` |
-| 5 | 700 caracteres (abaixo do corte) | igual, com `--tamanho 700` |
+| 5 | **1.000 só ASCII** (revisado em 12/11): o limite de 768 é em caracteres ou em bytes? | `uv run python -m jornal_das_seis enviar-teste --canal whatsapp --tamanho 1000 --sem-acentos --mostrar-resposta` |
 | 6 | 2 mensagens curtas com 10 s de intervalo | `enviar-teste --canal whatsapp` duas vezes, marcando 10 s no relógio |
 | 7 | 2 mensagens curtas com 60 s de intervalo | igual, com 60 s |
+
+**Revisão de 12/11/2026:** o dia 4 mostrou corte fixo em 768, no meio de uma palavra. No texto com acentos, caracteres (768), bytes (854) e UTF-16 (773) andam juntos. O dia 5 usa um texto só ASCII (1 caractere = 1 byte): se cortar em **768**, o limite é em caracteres; se cortar perto de **854**, é em bytes.
 
 **Revisão de 10/11/2026:** o dia 2 cortou em 767 caracteres, com HTTP 200. Os dias 3 a 5 deixaram de dobrar o tamanho (2.000, 4.000 e 8.000 com certeza cortariam) e passaram a **refinar o ponto de corte** e a checar se ele é fixo.
 
@@ -44,4 +46,5 @@ Na primeira edição real, com intervalo de 10 s, 7 mensagens de até 700 caract
 | 09/11/2026 17:02 | 500 | 788 | 200 | Sim | Não (chegou `[FIM 500]`) | HTML "Message to: … Text to send: …" (eco do pedido) | A resposta ecoa o telefone, que saiu redigido. Acentos e emojis chegaram certos. |
 | 10/11/2026 17:36 | 1000 | 1578 | 200 | Sim, **incompleta** | **Sim**: parou no caractere 767 (853 bytes UTF-8; 1.221 na URL), depois do `[0500]` e sem `[FIM 1000]`; sem "Ler mais" | HTML "Message to: … Text to send: …" com o texto **inteiro** | **HTTP 200 não garante entrega completa**: o CallMeBot aceitou e ecoou tudo, e o WhatsApp recebeu 77%. |
 | 11/11/2026 17:32 | 1000 (repetição) | 1578 | não informado (a mensagem chegou) | Sim, **incompleta** | **Sim**, no **mesmo ponto**: caractere 767 (853 bytes; 1.221 na URL), logo antes de " futebol" | não informado | **O corte é determinístico**: mesmo texto, mesmo ponto em dois dias. Cai antes de um espaço, o que sugere limite fixo com corte no fim de uma palavra. |
+| 12/11/2026 17:23 | 800 | 1271 | não informado (a mensagem chegou: **o 403 das 09:09 foi temporário**) | Sim, **incompleta** | **Sim**: caractere **768** (854 bytes; 773 UTF-16; 1.222 na URL), **no meio da palavra** ("f\|utebol") | não informado | **O limite é fixo em 768 e não respeita palavras.** Nos dias 2 e 3, o 768º caractere era um espaço, que some no fim da mensagem (por isso pareceu 767). Caracteres, bytes e UTF-16 ainda andam juntos: falta separar qual unidade conta. |
 | | | | | | | | |

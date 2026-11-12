@@ -50,3 +50,26 @@ def test_cli_recusa_tamanho_invalido_com_mensagem_de_uso(valor, capsys):
 
     assert exc.value.code == 2
     assert "--tamanho" in capsys.readouterr().err
+
+
+# --- dia 5: texto só ASCII, para separar limite em caracteres de limite em bytes ---
+
+
+@pytest.mark.parametrize("tamanho", [50, 1000])
+def test_texto_ascii_tem_1_byte_por_caractere(tamanho):
+    texto = gerar_texto_teste(tamanho, AGORA, ascii_puro=True)
+    assert len(texto) == tamanho
+    assert texto.isascii()
+    assert len(texto.encode("utf-8")) == tamanho
+    assert texto.endswith(f"[FIM {tamanho}]")
+
+
+def test_texto_ascii_mantem_os_marcadores():
+    texto = gerar_texto_teste(1000, AGORA, ascii_puro=True)
+    assert texto[500 - len("[0500]") : 500] == "[0500]"
+
+
+def test_cli_aceita_sem_acentos(capsys):
+    with pytest.raises(SystemExit):
+        main(["enviar-teste", "--help"])
+    assert "--sem-acentos" in capsys.readouterr().out

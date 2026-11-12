@@ -63,7 +63,10 @@ def _detalhe_redigido(erro: ErroDeEnvio, config: Config) -> str:
 
 
 def enviar_teste(
-    nome_canal: str, tamanho: int | None = None, mostrar_resposta: bool = False
+    nome_canal: str,
+    tamanho: int | None = None,
+    mostrar_resposta: bool = False,
+    ascii_puro: bool = False,
 ) -> int:
     config = Config()
     configurar_logs(config.segredos())
@@ -71,7 +74,7 @@ def enviar_teste(
     if tamanho is None:
         texto = f"Jornal das Seis: mensagem de teste ({agora:%d/%m/%Y %H:%M}, horário de Brasília)."
     else:
-        texto = gerar_texto_teste(tamanho, agora)
+        texto = gerar_texto_teste(tamanho, agora, ascii_puro=ascii_puro)
         log.info(
             "%d caracteres visíveis; texto na URL: %d caracteres",
             len(texto),
@@ -130,6 +133,11 @@ def main(argv: list[str] | None = None) -> int:
         action="store_true",
         help="mostra o início (redigido) da resposta do canal. Rode só no seu terminal",
     )
+    teste.add_argument(
+        "--sem-acentos",
+        action="store_true",
+        help="com --tamanho: texto só ASCII (1 caractere = 1 byte), para medir o limite em bytes",
+    )
 
     coleta = sub.add_parser("coletar", help="coleta as fontes e mostra o resultado (não envia)")
     coleta.add_argument("--secao", choices=[s.value for s in Secao], help="só esta seção")
@@ -162,7 +170,7 @@ def main(argv: list[str] | None = None) -> int:
     if args.comando == "edicao":
         return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)
     if args.comando == "enviar-teste":
-        return enviar_teste(args.canal, args.tamanho, args.mostrar_resposta)
+        return enviar_teste(args.canal, args.tamanho, args.mostrar_resposta, args.sem_acentos)
     if args.comando == "coletar":
         return coletar(args.fontes, args.secao)
     return 2
