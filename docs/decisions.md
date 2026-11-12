@@ -156,3 +156,27 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 ## D-024 · Deduplicação por link ou título normalizado (Etapa 5)
 - **Escolha:** um item repete outro se tem o mesmo id (link sem rastreadores) **ou** o mesmo título depois de normalizado (minúsculas, sem acentos, sem pontuação). A comparação vale dentro da edição e contra o estado. Fica a primeira ocorrência, na ordem das fontes.
 - **Limite consciente:** títulos só parecidos continuam como itens separados. Comparação aproximada poderia juntar notícias diferentes.
+
+## D-025 · Gemini por HTTP direto, sem SDK (Etapa 6, 2026-11-11)
+- **Alternativas:** SDK oficial `google-genai` (absorve mudanças da API, aceita Pydantic) ou HTTP direto.
+- **Escolha:** HTTP direto com httpx na **Interactions API** (`POST /v1beta/interactions`, cabeçalho `Api-Revision: 2026-05-20`). A chave vai em `x-goog-api-key`, nunca na URL. Segue o mesmo padrão do projeto: `MockTransport` nos testes e `Redator` nos logs.
+- **Aprendido na sondagem real (2 requisições):** o `output_text` citado na documentação é uma conveniência do SDK e não existe no JSON cru. O texto vem em `steps[type="model_output"].content[type="text"].text`. Há também um passo `thought`, sem texto, que é ignorado.
+- **Cota do projeto `jornal-das-seis`** (nível gratuito, lida no painel do AI Studio em 11/11): `gemini-3.5-flash-lite` com **15 RPM, 250 mil TPM e 500 RPD**. Usamos 1 requisição por edição.
+
+## D-026 · Filtro de promoções (Etapa 6)
+- **Regra:** "cupom" no título basta; fora isso, precisa de palavra de promoção (promoção, oferta, desconto) **e** do nome de uma loja (Amazon, Mercado Livre, Nuuvem…). Só a palavra de promoção derrubaria notícias legítimas, como "Governo anuncia desconto na conta de luz".
+- **Onde:** depois da deduplicação e **antes** da seleção, para a promoção não ocupar vaga da seção.
+
+## D-027 · Resumo de até 150 caracteres (Etapa 6)
+- Uma frase. É configurável (`LIMITE_RESUMO`), e você pode aumentar nas próximas etapas.
+
+## D-028 · Gemini no plano gratuito e garantias de fidelidade (Etapa 6)
+- **Termos aceitos:** 18+ e uso do conteúdo enviado pelo Google no plano gratuito. Por isso só enviamos notícias públicas e só itens do modo "resumo" (D-010).
+- **Garantias:**
+  1. **prompt restritivo** (`src/jornal_das_seis/prompts/resumo_v1.md`): só o texto dado, sem fatos novos, `null` se o texto não bastar;
+  2. **saída estruturada**: JSON Schema na API **e** validação de novo com Pydantic;
+  3. **checagens locais** (`fidelidade.py`): todo número e todo nome próprio do resumo precisam estar na fonte, e o tamanho fica ≤ limite. Reprovado volta ao trecho "(sem resumo)";
+  4. **nada derruba a edição**: 429, erro, timeout e resposta inválida viram "sem resumo", com o motivo registrado.
+- **Avaliação na amostra fixa** (`avaliacao/amostra_v1.json`, 10 notícias da Agência Brasil): 10/10 nas checagens automáticas. A revisão por subagente classificou 9 como ok e 1 como exagero leve: a fonte diz "até 120 dias" e o resumo, como o título da fonte, diz "120 dias". Relatório em `docs/avaliacao.md`.
+- **Caso real em 11/11:** na edição, o modelo escreveu "Residæncia" (caractere corrompido) no lugar de "Residência". A checagem de nomes reprovou e o item saiu "(sem resumo)", sem erro na edição.
+- **Limite conhecido:** as checagens não pegam paráfrase errada nem número por extenso. Para isso existe o subagente `revisor-fidelidade` (`.claude/agents/`).
