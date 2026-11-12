@@ -4,13 +4,14 @@ Não grava o estado: os itens só viram "enviados" depois que o envio der certo
 (Etapa 7). Se o envio falhar, nada é marcado e a notícia volta amanhã.
 """
 
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import date
 
 from jornal_das_seis.coletores.base import ResultadoColeta
 from jornal_das_seis.deduplicacao import deduplicar
 from jornal_das_seis.estado import Estado
-from jornal_das_seis.modelos import Item
+from jornal_das_seis.filtros import remover_promocoes
+from jornal_das_seis.modelos import Item, Resumo
 from jornal_das_seis.montagem import LIMITE_MENSAGEM, dividir_mensagens, montar_blocos
 from jornal_das_seis.resumidor import Resumidor
 from jornal_das_seis.selecao import ITENS_POR_SECAO, selecionar
@@ -21,6 +22,7 @@ from jornal_das_seis.texto_teste import tamanho_na_url
 class Edicao:
     mensagens: list[str]
     itens: list[Item]  # o que entrou na edição (para registrar no estado após o envio)
+    resumos: dict[str, Resumo] = field(default_factory=dict)
 
 
 def gerar_edicao(
@@ -31,7 +33,8 @@ def gerar_edicao(
     limite: int = LIMITE_MENSAGEM,
     por_secao: int = ITENS_POR_SECAO,
 ) -> Edicao:
-    itens = selecionar(deduplicar(coleta.itens, estado), por_secao)
+    # D-026: promoções saem antes da seleção, para não ocupar vagas da seção.
+    itens = selecionar(remover_promocoes(deduplicar(coleta.itens, estado)), por_secao)
     # Só itens em modo "resumo" vão ao resumidor (D-010).
     resumos = {r.item_id: r for r in resumidor.resumir([i for i in itens if i.modo == "resumo"])}
     blocos = montar_blocos(
@@ -42,7 +45,7 @@ def gerar_edicao(
         coleta.partidas,
         [f.fonte for f in coleta.falhas],
     )
-    return Edicao(mensagens=dividir_mensagens(blocos, limite), itens=itens)
+    return Edicao(mensagens=dividir_mensagens(blocos, limite), itens=itens, resumos=resumos)
 
 
 def formatar_edicao(edicao: Edicao, limite: int) -> str:
@@ -63,3 +66,28 @@ def formatar_edicao(edicao: Edicao, limite: int) -> str:
         f" · itens sem resumo: {sem_resumo} · nada foi enviado nem gravado ====="
     )
     return "\n\n".join(partes) + "\n"
+
+
+QUEBRA = chr(10)
+
+
+def exportar_fontes(edicao: Edicao) -> str:
+    """Título, trecho da fonte e resumo de cada item, para o subagente revisor.
+    Gravado só em arquivo local temporário (scratchpad), nunca no repositório."""
+    partes = ["# Itens da edição: fonte x resumo"]
+    for item in edicao.itens:
+        resumo = edicao.resumos.get(item.id)
+        if resumo is None or not resumo.com_resumo:
+            continue  # sem resumo do LLM: nada a revisar
+        partes.append(
+            QUEBRA.join(
+                [
+                    f"## {item.id}",
+                    f"- Fonte: {item.fonte}",
+                    f"- Título: {item.titulo}",
+                    f"- Trecho da fonte: {item.trecho}",
+                    f"- Resumo do LLM: {resumo.texto}",
+                ]
+            )
+        )
+    return (QUEBRA * 2).join(partes) + QUEBRA
