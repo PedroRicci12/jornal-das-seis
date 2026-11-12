@@ -15,7 +15,7 @@ from jornal_das_seis.canais.console import CanalConsole
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
-from jornal_das_seis.edicao import formatar_edicao, gerar_edicao
+from jornal_das_seis.edicao import exportar_fontes, formatar_edicao, gerar_edicao
 from jornal_das_seis.estado import ARQUIVO_LOCAL, Estado
 from jornal_das_seis.fontes import carregar_todas_fontes
 from jornal_das_seis.inspecao import formatar_coleta
@@ -24,6 +24,7 @@ from jornal_das_seis.modelos import Secao
 from jornal_das_seis.montagem import LIMITE_MENSAGEM
 from jornal_das_seis.privacidade import alvos_da_config, redigir_com_alvos
 from jornal_das_seis.resumidor import ResumidorSemResumo
+from jornal_das_seis.resumidores.gemini import ResumidorGemini
 from jornal_das_seis.texto_teste import MINIMO, gerar_texto_teste, tamanho_na_url
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -118,10 +119,14 @@ def main(argv: list[str] | None = None) -> int:
     ed.add_argument("--fontes", type=Path, default=ARQUIVO_FONTES, help="TOML de fontes")
     ed.add_argument("--estado", type=Path, default=ARQUIVO_LOCAL, help="estado a consultar")
     ed.add_argument("--limite", type=int, default=LIMITE_MENSAGEM, help="caracteres por mensagem")
+    ed.add_argument("--sem-llm", action="store_true", help="não chama o Gemini (trecho da fonte)")
+    ed.add_argument(
+        "--com-fontes", type=Path, help="grava fonte x resumo neste arquivo (para o revisor)"
+    )
 
     args = parser.parse_args(argv)
     if args.comando == "edicao":
-        return edicao(args.fontes, args.estado, args.limite)
+        return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)
     if args.comando == "enviar-teste":
         return enviar_teste(args.canal, args.tamanho, args.mostrar_resposta)
     if args.comando == "coletar":
@@ -141,26 +146,51 @@ def coletar(arquivo: Path, secao: str | None) -> int:
     return 0
 
 
-def edicao(arquivo: Path, caminho_estado: Path, limite: int) -> int:
-    """Edição local: coleta real, sem LLM (Etapa 6), sem envio e sem gravar estado."""
-    configurar_logs([])
+def edicao(
+    arquivo: Path,
+    caminho_estado: Path,
+    limite: int,
+    sem_llm: bool = False,
+    com_fontes: Path | None = None,
+) -> int:
+    """Edição local: coleta real, resumo com o Gemini (se houver chave e não for
+    --sem-llm), sem envio e sem gravar estado."""
+    config = Config()
+    configurar_logs(config.segredos())
     agora = datetime.now(UTC)
     with httpx.Client() as cliente:
         coleta = coletar_todas(
             carregar_todas_fontes(arquivo),
             cliente,
             agora,
-            token_futebol=Config().football_data_token,
+            token_futebol=config.football_data_token,
         )
-    resultado = gerar_edicao(
-        coleta,
-        Estado.carregar(caminho_estado),
-        ResumidorSemResumo(),
-        agora.astimezone(FUSO).date(),
-        limite=limite,
-    )
+        if sem_llm or not config.gemini_api_key:
+            resumidor = ResumidorSemResumo()
+        else:
+            resumidor = ResumidorGemini(config.gemini_api_key, cliente)
+        resultado = gerar_edicao(
+            coleta,
+            Estado.carregar(caminho_estado),
+            resumidor,
+            agora.astimezone(FUSO).date(),
+            limite=limite,
+        )
     sys.stdout.reconfigure(encoding="utf-8")
     print(formatar_edicao(resultado, limite))
+    metricas = getattr(resumidor, "metricas", None)
+    if metricas:
+        print(
+            f"Resumo: {metricas.modelo} · {metricas.requisicoes} requisições · "
+            f"{metricas.tokens_entrada} tokens de entrada · {metricas.tokens_saida} de saída · "
+            f"{metricas.resumidos} resumidos · {metricas.sem_resumo} sem resumo"
+            + (f" · motivos: {'; '.join(metricas.motivos)}" if metricas.motivos else "")
+        )
+    else:
+        print("Resumo: sem LLM (--sem-llm ou GEMINI_API_KEY ausente)")
+    if com_fontes:
+        com_fontes.write_text(exportar_fontes(resultado), encoding="utf-8")
+        print(f"Fonte x resumo gravado em {com_fontes}")
     return 0
 
 

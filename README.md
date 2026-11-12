@@ -6,7 +6,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 5 (fundação, fontes, coletores, futebol e montagem da edição) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 6 (fundação, fontes, coletores, futebol, montagem da edição e resumo com LLM) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -74,7 +74,12 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Deduplicação por link ou título normalizado, contra o estado de 30 dias. O estado guarda só hashes e datas, nunca títulos.
   - 3 itens por seção em rodízio entre fontes, formatação para WhatsApp e divisão em mensagens de no máximo 700 caracteres, sem partir item.
   - Comando `edicao` e `/edicao-teste` no Claude Code: a edição de hoje gerada localmente, sem enviar.
-- [ ] Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota
+- [x] **Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota.**
+  - Gemini Flash-Lite gratuito por HTTP direto (Interactions API), com saída estruturada validada por Pydantic.
+  - Checagens locais: todo número e nome do resumo precisa estar na fonte; o reprovado volta ao trecho "(sem resumo)". Na primeira edição real, isso barrou um caractere corrompido pelo modelo.
+  - Amostra fixa: 10/10 nas checagens; revisão do subagente com 9 ok e 1 exagero leve ([relatório](docs/avaliacao.md)).
+  - Cota esgotada ou erro nunca derrubam a edição. Tokens medidos: ~1,3 mil de entrada por edição, numa cota de 500 requisições/dia.
+  - Filtro de promoções antes da seleção.
 - [ ] Etapa 7: envio com reserva automática
 - [ ] Etapa 8: workflow agendado e 14 dias de medição de entrega
 - [ ] Etapa 9: documentação final

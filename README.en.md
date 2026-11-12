@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 5 (foundation, sources, collectors, football and edition assembly) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 6 (foundation, sources, collectors, football, edition assembly and LLM summaries) are done; see the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -76,7 +76,12 @@ No service requires a credit card, and each one was checked against its official
   - Deduplication by link or normalized headline against a 30-day state that stores only hashes and dates, never headlines.
   - 3 items per section, rotating across sources; WhatsApp formatting; messages of at most 700 characters, never splitting an item.
   - An `edicao` command and a `/edicao-teste` Claude Code command build today's edition locally without sending.
-- [ ] Stage 6: Gemini summaries, faithfulness test and quota tracking
+- [x] **Stage 6: Gemini summaries, faithfulness test and quota tracking.**
+  - Free-tier Gemini Flash-Lite over plain HTTP (Interactions API), with structured output validated by Pydantic.
+  - Local checks: every number and proper name in a summary must appear in the source; a failing summary falls back to the source excerpt. On the first real edition this caught a character the model had corrupted.
+  - Fixed sample: 10/10 on the checks; the reviewer subagent rated 9 ok and 1 mild overstatement ([report](docs/avaliacao.md), in Portuguese).
+  - Quota exhaustion or errors never break the edition. Measured usage: ~1.3k input tokens per edition against a 500 requests/day quota.
+  - Promotional posts are filtered out before selection.
 - [ ] Stage 7: delivery with automatic fallback
 - [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
 - [ ] Stage 9: final documentation

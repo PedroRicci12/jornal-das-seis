@@ -40,4 +40,5 @@ Cada comando imprime:
 |---|---|---|---|---|---|---|---|
 | 09/11/2026 17:02 | 500 | 788 | 200 | Sim | Não (chegou `[FIM 500]`) | HTML "Message to: … Text to send: …" (eco do pedido) | A resposta ecoa o telefone, que saiu redigido. Acentos e emojis chegaram certos. |
 | 10/11/2026 17:36 | 1000 | 1578 | 200 | Sim, **incompleta** | **Sim**: parou no caractere 767 (853 bytes UTF-8; 1.221 na URL), depois do `[0500]` e sem `[FIM 1000]`; sem "Ler mais" | HTML "Message to: … Text to send: …" com o texto **inteiro** | **HTTP 200 não garante entrega completa**: o CallMeBot aceitou e ecoou tudo, e o WhatsApp recebeu 77%. |
+| 11/11/2026 17:32 | 1000 (repetição) | 1578 | não informado (a mensagem chegou) | Sim, **incompleta** | **Sim**, no **mesmo ponto**: caractere 767 (853 bytes; 1.221 na URL), logo antes de " futebol" | não informado | **O corte é determinístico**: mesmo texto, mesmo ponto em dois dias. Cai antes de um espaço, o que sugere limite fixo com corte no fim de uma palavra. |
 | | | | | | | | |

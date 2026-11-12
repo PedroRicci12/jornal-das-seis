@@ -60,6 +60,38 @@ def test_segunda_execucao_com_o_estado_da_primeira_nao_repete():
     assert [i.id for i in segunda.itens] == ["id5"]  # só o que sobrou
 
 
+def test_promocao_sai_antes_da_selecao_e_nao_ocupa_vaga():
+    coleta = ResultadoColeta(
+        itens=[
+            _item(1, secao=Secao.TECNOLOGIA, titulo="Monitores em promoção na Amazon"),
+            _item(2, secao=Secao.TECNOLOGIA),
+            _item(3, secao=Secao.TECNOLOGIA),
+            _item(4, secao=Secao.TECNOLOGIA),
+        ]
+    )
+    edicao = gerar_edicao(coleta, Estado(), ResumidorSemResumo(), HOJE)
+    assert [i.id for i in edicao.itens] == ["id2", "id3", "id4"]
+
+
+def test_exportar_fontes_traz_so_itens_com_resumo_do_llm():
+    from jornal_das_seis.edicao import Edicao, exportar_fontes
+    from jornal_das_seis.modelos import Resumo
+
+    a, b = _item(1), _item(2)
+    edicao = Edicao(
+        mensagens=[],
+        itens=[a, b],
+        resumos={
+            "id1": Resumo(item_id="id1", texto="Resumo fiel.", com_resumo=True),
+            "id2": Resumo(item_id="id2", texto="Trecho 2.", com_resumo=False),
+        },
+    )
+    texto = exportar_fontes(edicao)
+    assert "## id1" in texto and "Trecho da fonte: Trecho 1." in texto
+    assert "Resumo do LLM: Resumo fiel." in texto
+    assert "id2" not in texto
+
+
 def test_gerar_edicao_nao_altera_o_estado():
     estado = Estado()
     gerar_edicao(_coleta(), estado, ResumidorSemResumo(), HOJE)
