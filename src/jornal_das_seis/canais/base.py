@@ -16,7 +16,16 @@ class ResultadoEnvio:
 
 
 class ErroDeEnvio(Exception):
-    """Falha ao enviar. A mensagem nunca contém URL, chave, token ou telefone."""
+    """Falha ao enviar. A mensagem nunca contém URL, chave, token ou telefone.
+
+    `detalhe` guarda o início do corpo da resposta, para diagnóstico (ex.: o
+    403 do CallMeBot). Ele NÃO entra em str(erro) e só pode ser mostrado
+    depois de redigido (redigir_com_alvos).
+    """
+
+    def __init__(self, mensagem: str, detalhe: str | None = None) -> None:
+        super().__init__(mensagem)
+        self.detalhe = detalhe
 
 
 @runtime_checkable

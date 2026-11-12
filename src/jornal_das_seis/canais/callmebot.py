@@ -37,9 +37,12 @@ class CanalCallMeBot:
             raise ErroDeEnvio(f"whatsapp: falha de rede ({type(erro).__name__})") from None
 
         if resposta.status_code != 200:
-            # O corpo da resposta não entra na mensagem: não sabemos se ele
-            # ecoa o telefone. Vamos descobrir no teste de uma semana.
-            raise ErroDeEnvio(f"whatsapp: HTTP {resposta.status_code}")
+            # O corpo NÃO entra na mensagem (o CallMeBot ecoa o telefone).
+            # Fica em `detalhe` só para diagnóstico redigido (o 403 de 12/11).
+            raise ErroDeEnvio(
+                f"whatsapp: HTTP {resposta.status_code}",
+                detalhe=resposta.text[:TAMANHO_DETALHE],
+            )
         # Guardado (não registrado) para descobrir se o CallMeBot responde 200
         # mesmo quando algo deu errado.
         return ResultadoEnvio(canal=self.nome, detalhe=resposta.text[:TAMANHO_DETALHE])

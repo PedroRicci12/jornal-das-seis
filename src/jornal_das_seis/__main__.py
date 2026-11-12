@@ -57,6 +57,11 @@ def _criar_canal(nome: str, config: Config, cliente: httpx.Client) -> Canal:
     raise SystemExit(f"Canal desconhecido: {nome}")
 
 
+def _detalhe_redigido(erro: ErroDeEnvio, config: Config) -> str:
+    """Corpo da resposta de erro sem telefone, chave nem outras variantes."""
+    return redigir_com_alvos(erro.detalhe or "", alvos_da_config(config))
+
+
 def enviar_teste(
     nome_canal: str, tamanho: int | None = None, mostrar_resposta: bool = False
 ) -> int:
@@ -79,6 +84,10 @@ def enviar_teste(
             resultado = canal.enviar(texto)
         except ErroDeEnvio as erro:
             log.error("envio falhou: %s", erro)
+            if mostrar_resposta and erro.detalhe:
+                log.info(
+                    "início da resposta de erro (redigido): %r", _detalhe_redigido(erro, config)
+                )
             return 1
     log.info("canal %s aceitou a mensagem (confira se ela chegou)", canal.nome)
 
