@@ -17,6 +17,10 @@ class Config(BaseSettings):
     telegram_chat_id: SecretStr | None = None
     football_data_token: SecretStr | None = None
     gemini_api_key: SecretStr | None = None
+    # E-mail (D-030): dado pessoal, tratado como segredo
+    email_remetente: SecretStr | None = None
+    email_senha_app: SecretStr | None = None
+    email_destino: SecretStr | None = None
 
     def segredos(self) -> list[str]:
         """Valores de todos os segredos preenchidos, para o Redator de logs."""
