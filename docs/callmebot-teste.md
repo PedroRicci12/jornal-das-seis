@@ -35,6 +35,9 @@ Cada comando imprime:
 - `canal whatsapp aceitou a mensagem` ou `envio falhou: whatsapp: HTTP <código>`;
 - `início da resposta (redigido): '...'`: anote um resumo, por exemplo "Message queued" ou um texto de erro.
 
+## Achado fora do protocolo (12/11/2026, 09:08): limite de taxa
+Na primeira edição real, com intervalo de 10 s, 7 mensagens de até 700 caracteres foram aceitas e entregues inteiras. A **8ª recebeu HTTP 403**. A reserva para o Telegram funcionou. O intervalo passou a 30 s (revisão da D-031). Os dias 6 e 7 continuam valendo para medir o limite.
+
 ## Registro
 | Data | Tamanho (caracteres) | Texto na URL | HTTP | Chegou? | Truncou? (último marcador) | Corpo da resposta (resumo) | Observação |
 |---|---|---|---|---|---|---|---|

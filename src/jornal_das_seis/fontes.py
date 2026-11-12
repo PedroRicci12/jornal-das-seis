@@ -34,6 +34,7 @@ class Fonte(BaseModel):
     idioma: Idioma
     max_itens: int = Field(default=10, ge=1, le=50)
     unidade: str | None = None  # só para indicadores (bcb_sgs)
+    mensal: bool = False  # só para indicadores: série mensal (ex.: IPCA)
     competicoes: list[str] = []  # só para football_data (códigos oficiais, D-012)
     cidade: str | None = None  # só em fontes privadas: nome a esconder dos logs
     privada: bool = False

@@ -22,7 +22,8 @@ from jornal_das_seis.edicao import Edicao
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.montagem import Bloco, dividir_mensagens, para_html
 
-INTERVALOS = {"whatsapp": 10.0, "telegram": 1.0}  # D-031 (whatsapp provisório)
+# D-031 revisada em 12/11: 10 s levou HTTP 403 na 8ª mensagem da 1ª edição real.
+INTERVALOS = {"whatsapp": 30.0, "telegram": 1.0}
 NOMES = {"whatsapp": "WhatsApp", "telegram": "Telegram", "email": "E-mail"}
 QUEBRA = chr(10)
 

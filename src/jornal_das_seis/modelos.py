@@ -50,6 +50,7 @@ class Indicador(BaseModel):
     data_referencia: date
     fonte: str
     link: HttpUrl
+    mensal: bool = False  # série mensal: data_referencia é o mês (IPCA de set = 01/09)
 
 
 class Partida(BaseModel):

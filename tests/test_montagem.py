@@ -194,3 +194,47 @@ def test_bloco_gigante_perde_o_texto_e_depois_e_quebrado_em_linhas():
 
 def test_uma_mensagem_so_nao_tem_numeracao():
     assert dividir_mensagens([Bloco("curta")], 700) == ["curta"]
+
+
+# --- ajustes depois da 1ª edição real (12/11) ---------------------------------
+
+
+def test_indicador_mensal_mostra_o_mes_de_referencia():
+    from jornal_das_seis.montagem import linha_indicador
+
+    ipca = Indicador(
+        nome="IPCA (variação mensal)",
+        valor=0.82,
+        unidade="%",
+        data_referencia=date(2026, 9, 1),
+        fonte="BCB",
+        link="https://api.bcb.gov.br/x",
+        mensal=True,
+    )
+    selic = Indicador(
+        nome="Selic meta",
+        valor=13.75,
+        unidade="% a.a.",
+        data_referencia=date(2026, 11, 12),
+        fonte="BCB",
+        link="https://api.bcb.gov.br/y",
+    )
+    assert linha_indicador(ipca) == "IPCA (variação mensal): 0,82 % (set/2026)"
+    assert linha_indicador(selic) == "Selic meta: 13,75 % a.a. (12/11/2026)"
+
+
+def test_resumo_que_so_repete_o_titulo_e_omitido():
+    titulo = "Agro paulista registra superávit de US$ 17,58 bilhões de janeiro a outubro de 2026"
+    item = _item(1, titulo=titulo)
+    repetido = Resumo(item_id="id1", texto=titulo + ".", com_resumo=True)
+    bloco = montar_blocos(HOJE, [item], {"id1": repetido}, [], [], [])[-1]
+    assert bloco.texto == f"• *{titulo}*\nhttps://x.example/noticia/1"
+
+
+def test_resumo_que_acrescenta_informacao_fica():
+    item = _item(1, titulo="Congresso Nacional realiza sessão nesta quinta-feira")
+    util = Resumo(
+        item_id="id1", texto="Sessão do Congresso tem 24 projetos na pauta.", com_resumo=True
+    )
+    bloco = montar_blocos(HOJE, [item], {"id1": util}, [], [], [])[-1]
+    assert "24 projetos" in bloco.texto

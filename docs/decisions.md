@@ -202,3 +202,10 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 ## Regra de segurança · `enviar` só envia com `--confirmar` (Etapa 7)
 - Sem `--confirmar`, o comando mostra quantas mensagens cada canal receberia e não envia nada.
 - O estado só é gravado depois que algum canal entregou a edição inteira (`entregar_e_registrar`).
+
+## Revisão da D-031 e ajustes após a 1ª edição real (Etapa 7, 2026-11-12)
+- **O que aconteceu:** na primeira entrega real, o WhatsApp aceitou 7 mensagens com 10 s de intervalo, e a **8ª recebeu HTTP 403** (~70 s após o início). A reserva funcionou: a edição inteira foi pelo Telegram em 2 mensagens, com o aviso, e o estado foi gravado. As 7 partes do WhatsApp chegaram inteiras (nenhuma acima de 700).
+- **Hipótese:** limite de taxa ou anti-spam do CallMeBot. A causa **não foi confirmada**; os dias 6 e 7 do teste e as próximas edições vão dizer.
+- **Decisão:** intervalo do WhatsApp de **30 s** (9 mensagens ≈ 4 min). Continua provisório.
+- **IPCA:** séries mensais (`mensal = true` na fonte) mostram o mês de referência (`set/2026`). Com `01/09/2026`, o IPCA de setembro (0,82%) parecia contradizer a notícia do IPCA de outubro (0,14%) na mesma edição.
+- **Resumo repetido:** se o resumo do LLM é quase igual ao título (normalizado; contido no título ou com similaridade ≥ 0,85), ele é omitido e o item sai só com título e link. Economiza espaço e, portanto, mensagens.

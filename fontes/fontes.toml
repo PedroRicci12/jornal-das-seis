@@ -89,6 +89,7 @@ url = "https://api.bcb.gov.br/dados/serie/bcdata.sgs.433/dados"
 modo = "titulo"
 idioma = "pt"
 unidade = "%"
+mensal = true  # mostra o mês de referência (set/2026), não 01/09/2026
 
 [[fonte]]
 secao = "economia"

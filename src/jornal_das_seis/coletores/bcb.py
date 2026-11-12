@@ -61,5 +61,6 @@ class ColetorBCB:
                 data_referencia=data,
                 fonte="Banco Central do Brasil (SGS)",
                 link=self.fonte.url,
+                mensal=self.fonte.mensal,
             )
         ]

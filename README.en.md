@@ -86,6 +86,7 @@ No service requires a credit card, and each one was checked against its official
   - WhatsApp → Telegram → e-mail (Gmail SMTP). On the first failure, the whole edition goes to the next channel with a notice.
   - Each channel gets the edition re-split to its own limit (700, 4,096, one message). On Telegram, formatting is converted to HTML.
   - State is saved only after a complete delivery; `enviar` only sends with `--confirmar`.
+  - First real edition: WhatsApp refused the 8th message (HTTP 403, likely a rate limit) and the whole edition arrived via Telegram with the notice. The interval went from 10 to 30 s.
 - [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
 - [ ] Stage 9: final documentation
 

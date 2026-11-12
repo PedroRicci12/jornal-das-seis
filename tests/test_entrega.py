@@ -47,7 +47,8 @@ def test_whatsapp_entrega_tudo_com_intervalo_e_reservas_nao_sao_chamadas():
     assert resultado.canal == "whatsapp"
     assert resultado.partes == len(whatsapp.recebidas) > 1
     assert all(len(m) <= 700 for m in whatsapp.recebidas)
-    assert esperas == [10] * (len(whatsapp.recebidas) - 1)  # entre partes, não depois da última
+    # D-031 revisada: 30 s (a 1ª edição real levou HTTP 403 na 8ª mensagem com 10 s)
+    assert esperas == [30] * (len(whatsapp.recebidas) - 1)  # entre partes, não depois da última
     assert telegram.recebidas == [] and email.recebidas == []
 
 
