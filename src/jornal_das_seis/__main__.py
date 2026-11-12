@@ -16,6 +16,7 @@ from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
 from jornal_das_seis.edicao import exportar_fontes, formatar_edicao, gerar_edicao
+from jornal_das_seis.envio import enviar as executar_envio
 from jornal_das_seis.estado import ARQUIVO_LOCAL, Estado
 from jornal_das_seis.fontes import carregar_todas_fontes
 from jornal_das_seis.inspecao import formatar_coleta
@@ -124,7 +125,19 @@ def main(argv: list[str] | None = None) -> int:
         "--com-fontes", type=Path, help="grava fonte x resumo neste arquivo (para o revisor)"
     )
 
+    env = sub.add_parser(
+        "enviar", help="monta e ENTREGA a edição (só com --confirmar); grava estado se der certo"
+    )
+    env.add_argument("--fontes", type=Path, default=ARQUIVO_FONTES, help="TOML de fontes")
+    env.add_argument("--estado", type=Path, default=ARQUIVO_LOCAL, help="arquivo de estado")
+    env.add_argument("--confirmar", action="store_true", help="envia de verdade")
+    env.add_argument(
+        "--pular-whatsapp", action="store_true", help="testa a reserva: começa pelo Telegram"
+    )
+
     args = parser.parse_args(argv)
+    if args.comando == "enviar":
+        return executar_envio(args.fontes, args.estado, args.confirmar, args.pular_whatsapp)
     if args.comando == "edicao":
         return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)
     if args.comando == "enviar-teste":
