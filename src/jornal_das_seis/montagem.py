@@ -5,6 +5,8 @@ competição). Cabeçalhos de seção grudam no bloco seguinte, para nunca ficar
 sozinhos no fim de uma mensagem. Formatação do WhatsApp: *negrito*, _itálico_.
 """
 
+import html
+import re
 from dataclasses import dataclass
 from datetime import date
 from itertools import groupby
@@ -39,6 +41,22 @@ STATUS_PT = {
     "PAUSED": "intervalo",
     "AWARDED": "resultado definido fora de campo",
 }
+
+
+_NEGRITO = re.compile(r"\*(\S(?:[^*\n]*?\S)?)\*")
+# Itálico só fora de palavras/URLs: "a_b_c" num link não vira tag.
+_ITALICO = re.compile(r"(?<![\w/])_(\S(?:[^_\n]*?\S)?)_(?![\w/])")
+
+
+def para_html(texto: str) -> str:
+    """Formatação do WhatsApp -> parse_mode HTML do Telegram (D-032).
+
+    Primeiro escapa & < > (exigência da documentação do Telegram), depois
+    converte *negrito* e _itálico_.
+    """
+    seguro = html.escape(texto, quote=False)
+    seguro = _NEGRITO.sub(r"<b>\1</b>", seguro)
+    return _ITALICO.sub(r"<i>\1</i>", seguro)
 
 
 @dataclass(frozen=True)

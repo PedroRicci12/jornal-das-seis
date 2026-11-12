@@ -10,10 +10,13 @@ from pydantic import SecretStr
 from jornal_das_seis.canais.base import TIMEOUT_ENVIO, ErroDeEnvio, ResultadoEnvio
 
 URL_BASE = "https://api.telegram.org"
+# sendMessage: "1-4096 characters after entities parsing" (documentação oficial)
+LIMITE_TELEGRAM = 4096
 
 
 class CanalTelegram:
     nome = "telegram"
+    limite_caracteres = LIMITE_TELEGRAM
 
     def __init__(self, token: SecretStr, chat_id: SecretStr, cliente: httpx.Client) -> None:
         self._token = token
@@ -22,7 +25,11 @@ class CanalTelegram:
 
     def enviar(self, texto: str) -> ResultadoEnvio:
         url = f"{URL_BASE}/bot{self._token.get_secret_value()}/sendMessage"
-        corpo = {"chat_id": self._chat_id.get_secret_value(), "text": texto}
+        corpo = {
+            "chat_id": self._chat_id.get_secret_value(),
+            "text": texto,
+            "parse_mode": "HTML",  # D-032: o texto chega já convertido por para_html
+        }
         try:
             resposta = self._cliente.post(url, json=corpo, timeout=TIMEOUT_ENVIO)
         except httpx.HTTPError as erro:
