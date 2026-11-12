@@ -1,0 +1,201 @@
+"""Entrega com reserva automática (D-029, D-031, D-032). Canais falsos, sem rede."""
+
+import pytest
+
+from jornal_das_seis.canais.base import ErroDeEnvio, ResultadoEnvio
+from jornal_das_seis.entrega import ErroEntrega, entregar
+from jornal_das_seis.montagem import Bloco
+
+
+class CanalFalso:
+    def __init__(self, nome, limite, falha_na_parte=None, motivo="HTTP 500"):
+        self.nome = nome
+        self.limite_caracteres = limite
+        self.recebidas: list[str] = []
+        self._falha = falha_na_parte
+        self._motivo = motivo
+
+    def enviar(self, texto):
+        if self._falha is not None and len(self.recebidas) + 1 == self._falha:
+            raise ErroDeEnvio(f"{self.nome}: {self._motivo}")
+        self.recebidas.append(texto)
+        return ResultadoEnvio(canal=self.nome)
+
+
+def _blocos(n=12):
+    blocos = [Bloco("*Jornal das Seis* · qui, 12/11/2026"), Bloco("*IA*", cabecalho=True)]
+    for i in range(n):
+        blocos.append(
+            Bloco(f"• *Título {i} & <cia>*\n" + "texto " * 18 + f"\nhttps://x.example/{i}")
+        )
+    return blocos
+
+
+def _canais(**falhas):
+    return [
+        CanalFalso("whatsapp", 700, falhas.get("whatsapp")),
+        CanalFalso("telegram", 4096, falhas.get("telegram")),
+        CanalFalso("email", None, falhas.get("email")),
+    ]
+
+
+def test_whatsapp_entrega_tudo_com_intervalo_e_reservas_nao_sao_chamadas():
+    esperas: list[float] = []
+    whatsapp, telegram, email = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=esperas.append)
+
+    assert resultado.canal == "whatsapp"
+    assert resultado.partes == len(whatsapp.recebidas) > 1
+    assert all(len(m) <= 700 for m in whatsapp.recebidas)
+    # D-031 revisada: 30 s (a 1ª edição real levou HTTP 403 na 8ª mensagem com 10 s)
+    assert esperas == [30] * (len(whatsapp.recebidas) - 1)  # entre partes, não depois da última
+    assert telegram.recebidas == [] and email.recebidas == []
+
+
+def test_falha_no_meio_manda_a_edicao_inteira_pelo_telegram_com_aviso():
+    whatsapp, telegram, email = _canais(whatsapp=3)
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert resultado.canal == "telegram"
+    assert len(whatsapp.recebidas) == 2  # as 2 primeiras chegaram, a 3ª falhou
+    texto = "\n".join(telegram.recebidas)
+    assert telegram.recebidas[0].startswith("⚠️ WhatsApp falhou na parte 3/")
+    assert "whatsapp: HTTP 500" in telegram.recebidas[0]
+    for i in range(12):  # edição INTEIRA, inclusive o que já tinha chegado
+        assert f"https://x.example/{i}" in texto
+    assert email.recebidas == []
+    [t] = [t for t in resultado.tentativas if t.canal == "whatsapp"]
+    assert not t.ok and t.partes_enviadas == 2
+
+
+def test_telegram_recebe_html_e_menos_mensagens():
+    whatsapp, telegram, _ = _canais(whatsapp=1)
+    entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+
+    assert all(len(m) <= 4096 for m in telegram.recebidas)
+    texto = "\n".join(telegram.recebidas)
+    assert "<b>Jornal das Seis</b>" in texto
+    assert "&amp; &lt;cia&gt;" in texto  # escapado
+    assert "*" not in texto
+
+
+def test_intervalo_do_telegram_e_1_segundo():
+    esperas: list[float] = []
+    whatsapp, telegram, _ = _canais(whatsapp=1)
+    entregar(_blocos(40), [whatsapp, telegram], esperar=esperas.append)
+    assert len(telegram.recebidas) > 1
+    assert esperas == [1] * (len(telegram.recebidas) - 1)
+
+
+def test_whatsapp_e_telegram_falham_e_o_email_recebe_tudo_numa_mensagem():
+    whatsapp, telegram, email = _canais(whatsapp=1, telegram=1)
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert resultado.canal == "email"
+    [mensagem] = email.recebidas
+    assert "WhatsApp falhou" in mensagem and "Telegram falhou" in mensagem
+    assert all(f"https://x.example/{i}" in mensagem for i in range(12))
+
+
+def test_canal_nao_configurado_conta_como_falha():
+    _, telegram, _ = _canais()
+    resultado = entregar(
+        _blocos(), [None, telegram], nomes=["whatsapp", "telegram"], esperar=lambda s: None
+    )
+    assert resultado.canal == "telegram"
+    assert resultado.tentativas[0].motivo == "não configurado"
+    assert "WhatsApp não configurado" in telegram.recebidas[0]
+
+
+def test_todos_falham_levanta_erro_com_as_tentativas():
+    whatsapp, telegram, email = _canais(whatsapp=1, telegram=1, email=1)
+    with pytest.raises(ErroEntrega) as exc:
+        entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+    assert [t.canal for t in exc.value.tentativas] == ["whatsapp", "telegram", "email"]
+    assert all(not t.ok for t in exc.value.tentativas)
+
+
+# --- estado: só depois de uma entrega bem-sucedida (D-021) --------------------
+
+
+def _edicao():
+    from datetime import UTC, datetime
+
+    from jornal_das_seis.edicao import Edicao
+    from jornal_das_seis.modelos import Item, Secao
+
+    item = Item(
+        id="id1",
+        secao=Secao.IA,
+        fonte="F",
+        titulo="Notícia",
+        link="https://x.example/1",
+        trecho="",
+        publicado_em=datetime(2026, 11, 12, tzinfo=UTC),
+    )
+    return Edicao(mensagens=[], itens=[item], blocos=_blocos(2))
+
+
+def test_estado_e_gravado_quando_a_entrega_da_certo(tmp_path):
+    from datetime import date
+
+    from jornal_das_seis.entrega import entregar_e_registrar
+    from jornal_das_seis.estado import Estado
+
+    caminho = tmp_path / "enviados.json"
+    whatsapp, telegram, email = _canais()
+    entregar_e_registrar(
+        _edicao(), [whatsapp, telegram, email], caminho, date(2026, 11, 12), esperar=lambda s: None
+    )
+    assert Estado.carregar(caminho).links == {"id1": date(2026, 11, 12)}
+
+
+def test_estado_nao_muda_quando_todos_os_canais_falham(tmp_path):
+    from datetime import date
+
+    from jornal_das_seis.entrega import entregar_e_registrar
+    from jornal_das_seis.estado import Estado
+
+    caminho = tmp_path / "enviados.json"
+    anterior = Estado()
+    anterior.registrar([], date(2026, 11, 11))
+    anterior.salvar(caminho)
+    antes = caminho.read_text(encoding="utf-8")
+
+    with pytest.raises(ErroEntrega):
+        entregar_e_registrar(
+            _edicao(),
+            list(_canais(whatsapp=1, telegram=1, email=1)),
+            caminho,
+            date(2026, 11, 12),
+            esperar=lambda s: None,
+        )
+    assert caminho.read_text(encoding="utf-8") == antes
+
+
+def test_canais_de_entrega_respeitam_configuracao_e_pular_whatsapp():
+    import httpx
+    from pydantic import SecretStr
+
+    from jornal_das_seis.config import Config
+    from jornal_das_seis.envio import canais_de_entrega
+
+    s = SecretStr
+    so_telegram = Config(_env_file=None, telegram_bot_token=s("t"), telegram_chat_id=s("c"))
+    with httpx.Client() as cliente:
+        canais, nomes = canais_de_entrega(so_telegram, cliente, "assunto")
+        assert nomes == ["whatsapp", "telegram", "email"]
+        assert canais[0] is None and canais[1].nome == "telegram" and canais[2] is None
+
+        completo = Config(
+            _env_file=None,
+            callmebot_phone=s("p"),
+            callmebot_apikey=s("k"),
+            telegram_bot_token=s("t"),
+            telegram_chat_id=s("c"),
+            email_remetente=s("a@example.com"),
+            email_senha_app=s("x"),
+            email_destino=s("b@example.com"),
+        )
+        canais, nomes = canais_de_entrega(completo, cliente, "assunto", pular_whatsapp=True)
+        assert nomes == ["telegram", "email"] and [c.nome for c in canais] == ["telegram", "email"]

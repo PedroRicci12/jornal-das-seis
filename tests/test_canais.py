@@ -108,7 +108,7 @@ def test_telegram_monta_a_requisicao():
     assert req.method == "POST"
     assert req.url.host == "api.telegram.org"
     assert req.url.path == f"/bot{TOKEN}/sendMessage"
-    assert json.loads(req.content) == {"chat_id": CHAT_ID, "text": "Olá"}
+    assert json.loads(req.content) == {"chat_id": CHAT_ID, "text": "Olá", "parse_mode": "HTML"}
     assert resultado.canal == "telegram"
 
 

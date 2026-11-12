@@ -174,3 +174,14 @@ def test_coletar_todas_separa_itens_de_indicadores():
     assert len(resultado.itens) == 3
     assert [i.nome for i in resultado.indicadores] == ["Selic meta"]
     assert resultado.falhas == []
+
+
+def test_bcb_repassa_a_marca_de_serie_mensal():
+    ipca = Fonte(**{**SELIC.model_dump(), "nome": "IPCA (variação mensal)", "mensal": True})
+    cliente = httpx.Client(
+        transport=httpx.MockTransport(
+            lambda r: httpx.Response(200, json=[{"data": "01/09/2026", "valor": "0.82"}])
+        )
+    )
+    [ind] = ColetorBCB(ipca).coletar(cliente, AGORA)
+    assert ind.mensal is True and ind.data_referencia == date(2026, 9, 1)

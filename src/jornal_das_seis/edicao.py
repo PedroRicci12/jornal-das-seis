@@ -12,7 +12,7 @@ from jornal_das_seis.deduplicacao import deduplicar
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.filtros import remover_promocoes
 from jornal_das_seis.modelos import Item, Resumo
-from jornal_das_seis.montagem import LIMITE_MENSAGEM, dividir_mensagens, montar_blocos
+from jornal_das_seis.montagem import LIMITE_MENSAGEM, Bloco, dividir_mensagens, montar_blocos
 from jornal_das_seis.resumidor import Resumidor
 from jornal_das_seis.selecao import ITENS_POR_SECAO, selecionar
 from jornal_das_seis.texto_teste import tamanho_na_url
@@ -23,6 +23,8 @@ class Edicao:
     mensagens: list[str]
     itens: list[Item]  # o que entrou na edição (para registrar no estado após o envio)
     resumos: dict[str, Resumo] = field(default_factory=dict)
+    # A edição em blocos: cada canal redivide no próprio limite (Etapa 7)
+    blocos: list[Bloco] = field(default_factory=list)
 
 
 def gerar_edicao(
@@ -45,7 +47,9 @@ def gerar_edicao(
         coleta.partidas,
         [f.fonte for f in coleta.falhas],
     )
-    return Edicao(mensagens=dividir_mensagens(blocos, limite), itens=itens, resumos=resumos)
+    return Edicao(
+        mensagens=dividir_mensagens(blocos, limite), itens=itens, resumos=resumos, blocos=blocos
+    )
 
 
 def formatar_edicao(edicao: Edicao, limite: int) -> str:

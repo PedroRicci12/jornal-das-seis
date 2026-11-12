@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 6 (foundation, sources, collectors, football, edition assembly and LLM summaries) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 7 (foundation, sources, collectors, football, assembly, LLM summaries and delivery with fallback) are done; see the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -82,7 +82,11 @@ No service requires a credit card, and each one was checked against its official
   - Fixed sample: 10/10 on the checks; the reviewer subagent rated 9 ok and 1 mild overstatement ([report](docs/avaliacao.md), in Portuguese).
   - Quota exhaustion or errors never break the edition. Measured usage: ~1.3k input tokens per edition against a 500 requests/day quota.
   - Promotional posts are filtered out before selection.
-- [ ] Stage 7: delivery with automatic fallback
+- [x] **Stage 7: delivery with automatic fallback.**
+  - WhatsApp → Telegram → e-mail (Gmail SMTP). On the first failure, the whole edition goes to the next channel with a notice.
+  - Each channel gets the edition re-split to its own limit (700, 4,096, one message). On Telegram, formatting is converted to HTML.
+  - State is saved only after a complete delivery; `enviar` only sends with `--confirmar`.
+  - First real edition: WhatsApp refused the 8th message (HTTP 403, likely a rate limit) and the whole edition arrived via Telegram with the notice. The interval went from 10 to 30 s.
 - [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
 - [ ] Stage 9: final documentation
 

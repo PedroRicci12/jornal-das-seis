@@ -6,7 +6,7 @@ Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 6 (fundação, fontes, coletores, futebol, montagem da edição e resumo com LLM) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 7 (fundação, fontes, coletores, futebol, montagem, resumo com LLM e envio com reserva) estão concluídas; veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -80,7 +80,11 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Amostra fixa: 10/10 nas checagens; revisão do subagente com 9 ok e 1 exagero leve ([relatório](docs/avaliacao.md)).
   - Cota esgotada ou erro nunca derrubam a edição. Tokens medidos: ~1,3 mil de entrada por edição, numa cota de 500 requisições/dia.
   - Filtro de promoções antes da seleção.
-- [ ] Etapa 7: envio com reserva automática
+- [x] **Etapa 7: envio com reserva automática.**
+  - WhatsApp → Telegram → e-mail (Gmail SMTP). Na primeira falha, a edição inteira vai para o próximo canal, com um aviso.
+  - Cada canal recebe a edição redividida no próprio limite (700, 4.096, uma mensagem). No Telegram, a formatação vira HTML.
+  - O estado só é gravado depois de uma entrega completa; `enviar` só envia com `--confirmar`.
+  - Primeira edição real: o WhatsApp recusou a 8ª mensagem (HTTP 403, provável limite de taxa), e a edição inteira chegou pelo Telegram com o aviso. O intervalo passou de 10 para 30 s.
 - [ ] Etapa 8: workflow agendado e 14 dias de medição de entrega
 - [ ] Etapa 9: documentação final
 

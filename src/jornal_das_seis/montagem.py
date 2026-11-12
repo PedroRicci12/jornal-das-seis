@@ -5,12 +5,16 @@ competição). Cabeçalhos de seção grudam no bloco seguinte, para nunca ficar
 sozinhos no fim de uma mensagem. Formatação do WhatsApp: *negrito*, _itálico_.
 """
 
+import html
+import re
 from dataclasses import dataclass
 from datetime import date
+from difflib import SequenceMatcher
 from itertools import groupby
 from zoneinfo import ZoneInfo
 
 from jornal_das_seis.coletores.normalizacao import cortar
+from jornal_das_seis.deduplicacao import normalizar_titulo
 from jornal_das_seis.modelos import Indicador, Item, Partida, Resumo, Secao
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -41,6 +45,22 @@ STATUS_PT = {
 }
 
 
+_NEGRITO = re.compile(r"\*(\S(?:[^*\n]*?\S)?)\*")
+# Itálico só fora de palavras/URLs: "a_b_c" num link não vira tag.
+_ITALICO = re.compile(r"(?<![\w/])_(\S(?:[^_\n]*?\S)?)_(?![\w/])")
+
+
+def para_html(texto: str) -> str:
+    """Formatação do WhatsApp -> parse_mode HTML do Telegram (D-032).
+
+    Primeiro escapa & < > (exigência da documentação do Telegram), depois
+    converte *negrito* e _itálico_.
+    """
+    seguro = html.escape(texto, quote=False)
+    seguro = _NEGRITO.sub(r"<b>\1</b>", seguro)
+    return _ITALICO.sub(r"<i>\1</i>", seguro)
+
+
 @dataclass(frozen=True)
 class Bloco:
     texto: str
@@ -59,14 +79,30 @@ def linha_partida(p: Partida) -> str:
     return f"{prefixo}: {jogo}" + (f" ({extra})" if extra else "")
 
 
+MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+
+
 def linha_indicador(ind: Indicador) -> str:
     valor = f"{ind.valor:.2f}".replace(".", ",")
-    return f"{ind.nome}: {valor} {ind.unidade} ({ind.data_referencia:%d/%m/%Y})"
+    ref = ind.data_referencia
+    quando = f"{MESES[ref.month - 1]}/{ref.year}" if ind.mensal else f"{ref:%d/%m/%Y}"
+    return f"{ind.nome}: {valor} {ind.unidade} ({quando})"
+
+
+# Resumo "quase igual" ao título não acrescenta nada e ocupa espaço (decisão de 12/11).
+SIMILARIDADE_MAXIMA = 0.85
+
+
+def _repete_o_titulo(resumo: str, titulo: str) -> bool:
+    r, t = normalizar_titulo(resumo), normalizar_titulo(titulo)
+    return r in t or SequenceMatcher(None, r, t).ratio() >= SIMILARIDADE_MAXIMA
 
 
 def _bloco_item(item: Item, resumo: Resumo | None) -> Bloco:
     curto = f"• *{item.titulo}*\n{item.link}"
     if item.modo != "resumo" or not resumo or not resumo.texto:
+        return Bloco(curto)
+    if _repete_o_titulo(resumo.texto, item.titulo):
         return Bloco(curto)
     texto = cortar(resumo.texto, LIMITE_TEXTO_ITEM)
     if not resumo.com_resumo:

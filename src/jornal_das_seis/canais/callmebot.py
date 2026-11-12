@@ -8,6 +8,7 @@ import httpx
 from pydantic import SecretStr
 
 from jornal_das_seis.canais.base import TIMEOUT_ENVIO, ErroDeEnvio, ResultadoEnvio
+from jornal_das_seis.montagem import LIMITE_MENSAGEM
 
 URL = "https://api.callmebot.com/whatsapp.php"
 TAMANHO_DETALHE = 300
@@ -15,6 +16,7 @@ TAMANHO_DETALHE = 300
 
 class CanalCallMeBot:
     nome = "whatsapp"
+    limite_caracteres = LIMITE_MENSAGEM  # D-023: corte observado em 767
 
     def __init__(self, telefone: SecretStr, apikey: SecretStr, cliente: httpx.Client) -> None:
         self._telefone = telefone

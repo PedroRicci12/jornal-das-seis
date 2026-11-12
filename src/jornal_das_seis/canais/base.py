@@ -22,6 +22,7 @@ class ErroDeEnvio(Exception):
 @runtime_checkable
 class Canal(Protocol):
     nome: str
+    limite_caracteres: int | None  # None = uma mensagem só, sem limite
 
     def enviar(self, texto: str) -> ResultadoEnvio:
         """Envia o texto ou levanta ErroDeEnvio."""

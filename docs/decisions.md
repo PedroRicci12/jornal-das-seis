@@ -180,3 +180,32 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Avaliação na amostra fixa** (`avaliacao/amostra_v1.json`, 10 notícias da Agência Brasil): 10/10 nas checagens automáticas. A revisão por subagente classificou 9 como ok e 1 como exagero leve: a fonte diz "até 120 dias" e o resumo, como o título da fonte, diz "120 dias". Relatório em `docs/avaliacao.md`.
 - **Caso real em 11/11:** na edição, o modelo escreveu "Residæncia" (caractere corrompido) no lugar de "Residência". A checagem de nomes reprovou e o item saiu "(sem resumo)", sem erro na edição.
 - **Limite conhecido:** as checagens não pegam paráfrase errada nem número por extenso. Para isso existe o subagente `revisor-fidelidade` (`.claude/agents/`).
+
+## D-029 · Reserva: a edição inteira vai para o próximo canal, com aviso (Etapa 7, 2026-11-12)
+- **Contexto:** o WhatsApp pode falhar no meio da edição.
+- **Escolha:** na primeira parte que falhar, a edição **inteira** vai pelo Telegram, com o aviso "⚠️ WhatsApp falhou na parte N/T (motivo). Edição completa abaixo." Se o Telegram também falhar, tudo vai por e-mail, com o aviso dos dois canais. Se os três falharem, o comando sai com erro e, no Actions, o GitHub manda o e-mail de falha.
+- **Trade-off:** as partes que já tinham chegado ao WhatsApp se repetem no Telegram. A vantagem é ter a edição completa num lugar só.
+- **Sobre HTTP 200:** ele não prova entrega completa (o corte fixo em 767 caracteres). A defesa é nunca enviar acima do limite: `dividir_mensagens` é obrigatório para todo canal.
+
+## D-030 · E-mail pelo Gmail SMTP com senha de app (Etapa 7)
+- `smtplib.SMTP_SSL("smtp.gmail.com", 465)`, de você para você. Exige verificação em duas etapas (support.google.com/mail/answer/185833).
+- Remetente, destino e senha são `SecretStr`: o e-mail é dado pessoal. Erros saem só com o tipo, porque servidores SMTP costumam ecoar o endereço.
+
+## D-031 · Intervalos entre mensagens (Etapa 7)
+- **WhatsApp: 10 s**, provisório até o teste de taxa (dias 6 e 7 do CallMeBot).
+- **Telegram: 1 s**, que é o que a documentação recomenda para o mesmo chat.
+
+## D-032 · Telegram em HTML e no limite de 4.096 (Etapa 7)
+- `para_html`: escapa `& < >` (exigência do `parse_mode=HTML`) e converte `*negrito*` e `_itálico_`. Itálico só fora de palavras, para um `a_b_c` num link não virar tag.
+- A mesma edição (blocos) é redividida no limite de cada canal: 700 no WhatsApp, 4.096 no Telegram, uma mensagem no e-mail.
+
+## Regra de segurança · `enviar` só envia com `--confirmar` (Etapa 7)
+- Sem `--confirmar`, o comando mostra quantas mensagens cada canal receberia e não envia nada.
+- O estado só é gravado depois que algum canal entregou a edição inteira (`entregar_e_registrar`).
+
+## Revisão da D-031 e ajustes após a 1ª edição real (Etapa 7, 2026-11-12)
+- **O que aconteceu:** na primeira entrega real, o WhatsApp aceitou 7 mensagens com 10 s de intervalo, e a **8ª recebeu HTTP 403** (~70 s após o início). A reserva funcionou: a edição inteira foi pelo Telegram em 2 mensagens, com o aviso, e o estado foi gravado. As 7 partes do WhatsApp chegaram inteiras (nenhuma acima de 700).
+- **Hipótese:** limite de taxa ou anti-spam do CallMeBot. A causa **não foi confirmada**; os dias 6 e 7 do teste e as próximas edições vão dizer.
+- **Decisão:** intervalo do WhatsApp de **30 s** (9 mensagens ≈ 4 min). Continua provisório.
+- **IPCA:** séries mensais (`mensal = true` na fonte) mostram o mês de referência (`set/2026`). Com `01/09/2026`, o IPCA de setembro (0,82%) parecia contradizer a notícia do IPCA de outubro (0,14%) na mesma edição.
+- **Resumo repetido:** se o resumo do LLM é quase igual ao título (normalizado; contido no título ou com similaridade ≥ 0,85), ele é omitido e o item sai só com título e link. Economiza espaço e, portanto, mensagens.

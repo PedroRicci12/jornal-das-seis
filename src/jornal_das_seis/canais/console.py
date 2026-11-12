@@ -8,6 +8,7 @@ from jornal_das_seis.canais.base import ResultadoEnvio
 
 class CanalConsole:
     nome = "console"
+    limite_caracteres = None  # sem limite
 
     def __init__(self, saida: TextIO | None = None) -> None:
         self._saida = saida or sys.stdout
