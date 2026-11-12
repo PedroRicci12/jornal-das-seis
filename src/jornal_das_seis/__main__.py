@@ -12,6 +12,7 @@ import httpx
 from jornal_das_seis.canais.base import Canal, ErroDeEnvio
 from jornal_das_seis.canais.callmebot import CanalCallMeBot
 from jornal_das_seis.canais.console import CanalConsole
+from jornal_das_seis.canais.email import CanalEmail
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
@@ -44,6 +45,15 @@ def _criar_canal(nome: str, config: Config, cliente: httpx.Client) -> Canal:
         if not (config.telegram_bot_token and config.telegram_chat_id):
             raise SystemExit("Faltam TELEGRAM_BOT_TOKEN e/ou TELEGRAM_CHAT_ID no .env.")
         return CanalTelegram(config.telegram_bot_token, config.telegram_chat_id, cliente)
+    if nome == "email":
+        if not (config.email_remetente and config.email_senha_app and config.email_destino):
+            raise SystemExit("Faltam EMAIL_REMETENTE, EMAIL_SENHA_APP e/ou EMAIL_DESTINO no .env.")
+        return CanalEmail(
+            config.email_remetente,
+            config.email_senha_app,
+            config.email_destino,
+            assunto="Jornal das Seis · teste do canal de e-mail",
+        )
     raise SystemExit(f"Canal desconhecido: {nome}")
 
 
@@ -98,7 +108,9 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jornal_das_seis")
     sub = parser.add_subparsers(dest="comando", required=True)
     teste = sub.add_parser("enviar-teste", help="envia uma mensagem curta de teste")
-    teste.add_argument("--canal", choices=["console", "whatsapp", "telegram"], default="console")
+    teste.add_argument(
+        "--canal", choices=["console", "whatsapp", "telegram", "email"], default="console"
+    )
     teste.add_argument(
         "--tamanho",
         type=_tamanho_valido,

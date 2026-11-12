@@ -82,3 +82,22 @@ def test_erro_vira_erro_de_envio_sem_endereco_nem_senha(erro):
     texto = str(exc.value)
     assert REMETENTE not in texto and SENHA not in texto and DESTINO not in texto
     assert exc.value.__cause__ is None and exc.value.__suppress_context__
+
+
+def test_enviar_teste_aceita_canal_email_e_exige_configuracao(monkeypatch):
+    import httpx
+
+    from jornal_das_seis.__main__ import _criar_canal
+    from jornal_das_seis.config import Config
+
+    with httpx.Client() as cliente:
+        with pytest.raises(SystemExit, match="EMAIL_"):
+            _criar_canal("email", Config(_env_file=None), cliente)
+        completo = Config(
+            _env_file=None,
+            email_remetente=SecretStr(REMETENTE),
+            email_senha_app=SecretStr(SENHA),
+            email_destino=SecretStr(DESTINO),
+        )
+        canal = _criar_canal("email", completo, cliente)
+    assert canal.nome == "email" and "teste" in canal.assunto.lower()
