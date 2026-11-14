@@ -17,7 +17,14 @@ from jornal_das_seis.modelos import Item
 RADICAIS_PROMOCAO = ("promoc", "ofert", "descont")
 # Só no singular: "golpes em promoções falsas" (Procon) é notícia, não oferta.
 EXPRESSOES = ("em oferta", "em promocao")
-SECOES_DE_OFERTAS = ("achados", "ofertas", "promocoes", "deals", "cupons")
+SECOES_DE_OFERTAS = (
+    "achados",
+    "ofertas",
+    "promocoes",
+    "deals",
+    "cupons",
+    "gift-guides-seasonal-sales",  # guias de compra do Tom's Hardware (14/11)
+)
 LOJAS = (
     "amazon",
     "mercado livre",

@@ -19,7 +19,7 @@ from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
 from jornal_das_seis.edicao import gerar_edicao
-from jornal_das_seis.entrega import ErroEntrega, _mensagens, entregar_e_registrar
+from jornal_das_seis.entrega import INTERVALOS, ErroEntrega, _mensagens, entregar_e_registrar
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.fontes import carregar_todas_fontes, textos_privados
 from jornal_das_seis.log import configurar_logs
@@ -52,14 +52,21 @@ def canais_de_entrega(
     return canais, nomes
 
 
+def estimativa_de_duracao(mensagens: int, intervalo: float) -> str:
+    """Tempo só das esperas entre as partes (sem reenvios), arredondado em minutos."""
+    return f"~{round(max(mensagens - 1, 0) * intervalo / 60)} min"
+
+
 def enviar(
     arquivo_fontes: Path,
     caminho_estado: Path,
     confirmar: bool = False,
     pular_whatsapp: bool = False,
     limite: int = LIMITE_MENSAGEM,
+    intervalo_whatsapp: int | None = None,
 ) -> int:
     config = Config()
+    intervalos = {"whatsapp": float(intervalo_whatsapp)} if intervalo_whatsapp else {}
     fontes = carregar_todas_fontes(arquivo_fontes)
     # Redator: segredos do .env + nomes e endereços das cidades (D-019)
     configurar_logs(config.segredos() + textos_privados(fontes))
@@ -93,14 +100,22 @@ def enviar(
                     continue
                 mensagens = _mensagens(edicao.blocos, canal)
                 maior = max((len(m) for m in mensagens), default=0)
+                intervalo = intervalos.get(nome, INTERVALOS.get(nome, 1.0))
                 log.info(
-                    "prévia: %s receberia %d mensagens (maior: %d)", nome, len(mensagens), maior
+                    "prévia: %s receberia %d mensagens (maior: %d; %.0f s entre elas, %s)",
+                    nome,
+                    len(mensagens),
+                    maior,
+                    intervalo,
+                    estimativa_de_duracao(len(mensagens), intervalo),
                 )
             log.info("NADA FOI ENVIADO. Use --confirmar para enviar de verdade.")
             return 0
 
         try:
-            resultado = entregar_e_registrar(edicao, canais, caminho_estado, hoje, nomes=nomes)
+            resultado = entregar_e_registrar(
+                edicao, canais, caminho_estado, hoje, nomes=nomes, intervalos=intervalos
+            )
         except ErroEntrega as erro:
             log.error("entrega falhou em todos os canais: %s", erro)
             return 1

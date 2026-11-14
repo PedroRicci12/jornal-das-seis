@@ -61,6 +61,10 @@ def test_remover_promocoes_mantem_a_ordem():
         ),
         ("Fones com preço baixo", "https://x.example/ofertas/fones"),
         ("Smartwatch barato hoje", "https://x.example/deals/watch"),
+        (  # caso real de 14/11: guia de compras do Tom's Hardware
+            "Keyboards and keyboard accessories under $100 — budget-friendly gifts",
+            "https://www.tomshardware.com/gift-guides-seasonal-sales/keyboards-under-usd100",
+        ),
     ],
 )
 def test_promocoes_pela_expressao_ou_pela_secao_do_link(titulo, link):
@@ -73,6 +77,7 @@ def test_promocoes_pela_expressao_ou_pela_secao_do_link(titulo, link):
         ("Procon alerta para golpes em promoções falsas na Black Friday", "https://x.example/n/1"),
         ("Ações da Amazon despencam 10% após balanço", "https://x.example/mercados/amazon"),
         ("Senado aprova oferta pública de ações de estatal", "https://x.example/politica/2"),
+        ("Novo processador chega ao mercado", "https://www.tomshardware.com/pc-components/cpus/x"),
     ],
 )
 def test_noticias_legitimas_continuam_passando(titulo, link):

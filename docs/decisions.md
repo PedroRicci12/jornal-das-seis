@@ -218,6 +218,8 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Leitura:** um **freio curto contra rajadas**, não um teto diário. Com 3 episódios, o número exato de mensagens e a janela **não estão determinados**; não inventamos uma regra que os dados não sustentam.
 - **Escolha:** no 403 (ou 429), a entrega espera **2 min** e reenvia a **mesma parte**, até **2 vezes**. Se ainda assim falhar, a edição inteira vai para o Telegram (D-029). Outros erros não são reenviados.
 - **Custo:** no pior caso, mais 4 min por parte bloqueada. Uma edição de ~8 partes cabe na janela das 06:00.
+- **Resultado em 14/11:** **não bastou.** A parte 7/9 levou 403 três vezes (na hora, 2 min e 4 min depois), e a edição foi pelo Telegram. As partes 3 a 6 chegaram juntas às 08:05, sinal de que o CallMeBot enfileira as mensagens (detalhes em `docs/callmebot-teste.md`). O reenvio continua como rede de segurança.
+- **Experimento em curso:** envio espaçado, com 5 min entre as partes do WhatsApp (`--intervalo-whatsapp 300`). O padrão segue em 30 s até o resultado; a decisão vira a D-035.
 
 ## D-034 · Filtro de promoções ampliado (2026-11-13)
 - **Casos reais que passaram:** "Jogos de Luta… em oferta de Black Friday" (sem loja) e "Black November: Notebook… despenca 46% na Amazon" (sem palavra de promoção; link na seção `/achados/` do Tecnoblog).

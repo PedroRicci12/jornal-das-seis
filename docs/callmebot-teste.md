@@ -57,3 +57,17 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
 - 403 depois de 7 mensagens seguidas (12/11, 10 s de intervalo) e depois de 7 em ~6 min (13/11, 30 s de intervalo, contando um teste anterior).
 - Uma mensagem **1,5 min depois** do 403 foi aceita: o bloqueio é **curto**.
 - Os dias 6 e 7 (2 mensagens) mediriam menos que as edições reais e foram substituídos pela regra de reenvio (D-033), que as próximas edições validam.
+
+## Edição de 14/11/2026: o reenvio de 2 min não bastou
+**Fatos** (log do envio + horários de chegada informados pelo dono):
+- 9 partes com 30 s de intervalo, começando às 07:59:18. As partes 1 a 6 foram aceitas.
+- A parte 7/9 levou HTTP 403. Os dois reenvios da D-033 (2 min e 4 min depois) também levaram 403. A edição inteira foi pelo Telegram às 08:06:27, com o aviso, em 2 mensagens (444 s no total). O estado foi gravado.
+- O reenvio foi deduzido pelos horários (180 s de intervalos + 240 s de esperas ≈ 444 s), porque o log ainda não registrava cada tentativa. A partir desta data, ele registra cada parte aceita e cada reenvio.
+- **Chegada no WhatsApp:** a 1/9 às 07:59, a 2/9 às 08:00 e as **partes 3 a 6 juntas numa mensagem só, às 08:05**, separadas por uma linha de sublinhados. Mesmo somando mais de 768 caracteres, chegaram inteiras.
+
+**Leitura:**
+- Fato: o bloqueio durou **mais de 4 min**, e não os ~1,5 min sugeridos em 13/11.
+- Fato: o CallMeBot **guarda as mensagens numa fila** e entrega mais devagar do que recebe, juntando as que acumulam.
+- Hipótese: o 403 aparece quando essa fila enche, o que explicaria o bloqueio sempre por volta da 7ª mensagem, com 10 s ou com 30 s. O 403 do reenvio das ~08:06, depois de a fila ter sido entregue às 08:05, indica que pode haver também um castigo de alguns minutos. Três episódios não bastam para decidir.
+
+**Próximo teste (15/11):** envio espaçado, com 5 min entre as partes (`enviar --confirmar --intervalo-whatsapp 300`, ~35 a 40 min), para não encher a fila. Se nenhuma parte levar 403, o envio espaçado vira a base do horário da Etapa 8. Se levar, a alternativa é mandar só as manchetes no WhatsApp.
