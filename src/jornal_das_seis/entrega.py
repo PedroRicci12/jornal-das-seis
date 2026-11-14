@@ -4,15 +4,16 @@
   WhatsApp, 4.096 no Telegram, uma mensagem só no e-mail.
 - Falhou qualquer parte? A edição INTEIRA vai pelo próximo canal, com um
   aviso no topo dizendo o que falhou (D-029).
-- Intervalo entre mensagens: 10 s no WhatsApp (provisório) e 1 s no
-  Telegram (D-031). `esperar` é injetável para os testes não dormirem.
+- Intervalo entre mensagens: 30 s no WhatsApp (provisório, ajustável por
+  `intervalos`) e 1 s no Telegram (D-031). `esperar` é injetável para os testes não dormirem.
 - Se todos falharem: ErroEntrega. O estado NÃO é gravado (isso é do chamador).
 - Motivos guardados só como texto de ErroDeEnvio, que nunca contém URL,
   telefone, chave ou e-mail.
 """
 
+import logging
 import time
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
@@ -21,6 +22,8 @@ from jornal_das_seis.canais.base import Canal, ErroDeEnvio
 from jornal_das_seis.edicao import Edicao
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.montagem import Bloco, dividir_mensagens, para_html
+
+log = logging.getLogger("jornal_das_seis.entrega")
 
 # D-031 revisada em 12/11: 10 s levou HTTP 403 na 8ª mensagem da 1ª edição real.
 INTERVALOS = {"whatsapp": 30.0, "telegram": 1.0}
@@ -71,12 +74,15 @@ def _mensagens(blocos: list[Bloco], canal: Canal) -> list[str]:
     return mensagens
 
 
-def _enviar_com_reenvio(canal: Canal, mensagem: str, esperar: Callable[[float], None]) -> None:
+def _enviar_com_reenvio(
+    canal: Canal, mensagem: str, esperar: Callable[[float], None], parte: str
+) -> None:
     """Bloqueio curto do canal (403/429) -> espera e reenvia a MESMA parte.
 
     Observado em 12 e 13/11: o CallMeBot recusa com 403 depois de algumas
-    mensagens seguidas e volta a aceitar ~1,5 min depois. Outros erros (ou o
-    bloqueio que persiste) sobem para a entrega cair no próximo canal.
+    mensagens seguidas e volta a aceitar ~1,5 min depois (em 14/11, o bloqueio
+    passou de 4 min). Outros erros (ou o bloqueio que persiste) sobem para a
+    entrega cair no próximo canal. O log traz só canal, status e contagens.
     """
     espera, reenvios = REENVIO.get(canal.nome, (0.0, 0))
     for tentativa in range(reenvios + 1):
@@ -86,6 +92,15 @@ def _enviar_com_reenvio(canal: Canal, mensagem: str, esperar: Callable[[float], 
         except ErroDeEnvio as erro:
             if erro.status not in STATUS_BLOQUEIO or tentativa == reenvios:
                 raise
+            log.warning(
+                "%s: HTTP %s na parte %s; nova tentativa %d/%d em %.0f s",
+                canal.nome,
+                erro.status,
+                parte,
+                tentativa + 1,
+                reenvios,
+                espera,
+            )
             esperar(espera)
 
 
@@ -94,8 +109,14 @@ def entregar(
     canais: Sequence[Canal | None],
     nomes: Sequence[str] | None = None,
     esperar: Callable[[float], None] = time.sleep,
+    intervalos: Mapping[str, float] | None = None,
 ) -> ResultadoEntrega:
-    """Tenta cada canal na ordem; `None` = canal não configurado (nome em `nomes`)."""
+    """Tenta cada canal na ordem; `None` = canal não configurado (nome em `nomes`).
+
+    `intervalos` sobrepõe INTERVALOS só para os canais informados (ex.: o
+    teste de 14/11 com 5 min entre as partes do WhatsApp).
+    """
+    intervalo_por_canal = {**INTERVALOS, **(intervalos or {})}
     tentativas: list[Tentativa] = []
     for posicao, canal in enumerate(canais):
         if canal is None:
@@ -113,9 +134,11 @@ def entregar(
         try:
             for mensagem in mensagens:
                 if enviadas:
-                    esperar(INTERVALOS.get(canal.nome, 1.0))
-                _enviar_com_reenvio(canal, mensagem, esperar)
+                    esperar(intervalo_por_canal.get(canal.nome, 1.0))
+                parte = f"{enviadas + 1}/{len(mensagens)}"
+                _enviar_com_reenvio(canal, mensagem, esperar, parte)
                 enviadas += 1
+                log.info("%s: parte %s aceita", canal.nome, parte)
         except ErroDeEnvio as erro:
             tentativas.append(
                 Tentativa(canal.nome, False, enviadas, len(mensagens), motivo=str(erro))
@@ -133,11 +156,12 @@ def entregar_e_registrar(
     hoje: date,
     nomes: Sequence[str] | None = None,
     esperar: Callable[[float], None] = time.sleep,
+    intervalos: Mapping[str, float] | None = None,
 ) -> ResultadoEntrega:
     """Entrega e, SÓ SE algum canal entregou a edição inteira, registra os itens
     no estado (com poda de 30 dias). Com ErroEntrega, o estado não muda e as
     notícias voltam na próxima edição (D-021)."""
-    resultado = entregar(edicao.blocos, canais, nomes=nomes, esperar=esperar)
+    resultado = entregar(edicao.blocos, canais, nomes=nomes, esperar=esperar, intervalos=intervalos)
     estado = Estado.carregar(caminho_estado)
     estado.registrar(edicao.itens, hoje)
     estado.podar(hoje)

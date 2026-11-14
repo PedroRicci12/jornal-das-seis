@@ -116,6 +116,17 @@ def _tamanho_valido(valor: str) -> int:
     return tamanho
 
 
+def _intervalo_valido(valor: str) -> int:
+    """Segundos entre as partes do WhatsApp; inteiro >= 1 (erro de uso no argparse)."""
+    try:
+        segundos = int(valor)
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{valor}' não é um número inteiro") from None
+    if segundos < 1:
+        raise argparse.ArgumentTypeError("o mínimo é 1 segundo")
+    return segundos
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jornal_das_seis")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -163,10 +174,22 @@ def main(argv: list[str] | None = None) -> int:
     env.add_argument(
         "--pular-whatsapp", action="store_true", help="testa a reserva: começa pelo Telegram"
     )
+    env.add_argument(
+        "--intervalo-whatsapp",
+        type=_intervalo_valido,
+        metavar="SEGUNDOS",
+        help="segundos entre as partes do WhatsApp (padrão: 30)",
+    )
 
     args = parser.parse_args(argv)
     if args.comando == "enviar":
-        return executar_envio(args.fontes, args.estado, args.confirmar, args.pular_whatsapp)
+        return executar_envio(
+            args.fontes,
+            args.estado,
+            args.confirmar,
+            args.pular_whatsapp,
+            intervalo_whatsapp=args.intervalo_whatsapp,
+        )
     if args.comando == "edicao":
         return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)
     if args.comando == "enviar-teste":

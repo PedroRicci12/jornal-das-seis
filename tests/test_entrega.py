@@ -1,5 +1,7 @@
 """Entrega com reserva automática (D-029, D-031, D-032). Canais falsos, sem rede."""
 
+import logging
+
 import pytest
 
 from jornal_das_seis.canais.base import ErroDeEnvio, ResultadoEnvio
@@ -253,3 +255,42 @@ def test_erro_que_nao_e_bloqueio_nao_e_reenviado():
     resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
     assert resultado.canal == "telegram"
     assert 120 not in esperas
+
+
+# --- 14/11: envio espaçado (teste de 5 min) e log de cada parte -------------------
+
+
+def test_intervalo_informado_vale_so_para_o_whatsapp():
+    esperas: list[float] = []
+    whatsapp, telegram, _ = _canais()
+    entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append, intervalos={"whatsapp": 300})
+    assert esperas == [300] * (len(whatsapp.recebidas) - 1)
+
+    esperas.clear()
+    whatsapp, telegram, _ = _canais(whatsapp=1)
+    entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append, intervalos={"whatsapp": 300})
+    assert esperas == [1] * (len(telegram.recebidas) - 1)  # o Telegram continua com 1 s
+
+
+def test_log_mostra_cada_parte_aceita_sem_o_texto(caplog):
+    caplog.set_level(logging.INFO, logger="jornal_das_seis.entrega")
+    whatsapp, _, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp], esperar=lambda s: None)
+
+    total = resultado.partes
+    aceitas = [r.getMessage() for r in caplog.records if "aceita" in r.getMessage()]
+    assert aceitas == [f"whatsapp: parte {k}/{total} aceita" for k in range(1, total + 1)]
+    assert "x.example" not in caplog.text and "Título" not in caplog.text
+
+
+def test_log_mostra_cada_reenvio_com_status_e_tentativa(caplog):
+    caplog.set_level(logging.INFO, logger="jornal_das_seis.entrega")
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3, 4, 5])
+    _, telegram, _ = _canais()
+    entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+
+    reenvios = [r for r in caplog.records if "nova tentativa" in r.getMessage()]
+    assert [r.levelno for r in reenvios] == [logging.WARNING] * 2
+    assert reenvios[0].getMessage().startswith("whatsapp: HTTP 403 na parte 3/")
+    assert reenvios[0].getMessage().endswith("nova tentativa 1/2 em 120 s")
+    assert reenvios[1].getMessage().endswith("nova tentativa 2/2 em 120 s")
