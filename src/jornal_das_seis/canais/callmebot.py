@@ -42,6 +42,7 @@ class CanalCallMeBot:
             raise ErroDeEnvio(
                 f"whatsapp: HTTP {resposta.status_code}",
                 detalhe=resposta.text[:TAMANHO_DETALHE],
+                status=resposta.status_code,
             )
         # Guardado (não registrado) para descobrir se o CallMeBot responde 200
         # mesmo quando algo deu errado.

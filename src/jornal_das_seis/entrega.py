@@ -24,6 +24,10 @@ from jornal_das_seis.montagem import Bloco, dividir_mensagens, para_html
 
 # D-031 revisada em 12/11: 10 s levou HTTP 403 na 8ª mensagem da 1ª edição real.
 INTERVALOS = {"whatsapp": 30.0, "telegram": 1.0}
+# Decisão de 13/11: no 403 (bloqueio curto do CallMeBot), espera 2 min e
+# reenvia a mesma parte até 2 vezes antes de cair na reserva.
+REENVIO = {"whatsapp": (120.0, 2)}
+STATUS_BLOQUEIO = {403, 429}
 NOMES = {"whatsapp": "WhatsApp", "telegram": "Telegram", "email": "E-mail"}
 QUEBRA = chr(10)
 
@@ -67,6 +71,24 @@ def _mensagens(blocos: list[Bloco], canal: Canal) -> list[str]:
     return mensagens
 
 
+def _enviar_com_reenvio(canal: Canal, mensagem: str, esperar: Callable[[float], None]) -> None:
+    """Bloqueio curto do canal (403/429) -> espera e reenvia a MESMA parte.
+
+    Observado em 12 e 13/11: o CallMeBot recusa com 403 depois de algumas
+    mensagens seguidas e volta a aceitar ~1,5 min depois. Outros erros (ou o
+    bloqueio que persiste) sobem para a entrega cair no próximo canal.
+    """
+    espera, reenvios = REENVIO.get(canal.nome, (0.0, 0))
+    for tentativa in range(reenvios + 1):
+        try:
+            canal.enviar(mensagem)
+            return
+        except ErroDeEnvio as erro:
+            if erro.status not in STATUS_BLOQUEIO or tentativa == reenvios:
+                raise
+            esperar(espera)
+
+
 def entregar(
     blocos: list[Bloco],
     canais: Sequence[Canal | None],
@@ -92,7 +114,7 @@ def entregar(
             for mensagem in mensagens:
                 if enviadas:
                     esperar(INTERVALOS.get(canal.nome, 1.0))
-                canal.enviar(mensagem)
+                _enviar_com_reenvio(canal, mensagem, esperar)
                 enviadas += 1
         except ErroDeEnvio as erro:
             tentativas.append(

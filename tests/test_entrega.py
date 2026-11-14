@@ -199,3 +199,57 @@ def test_canais_de_entrega_respeitam_configuracao_e_pular_whatsapp():
         )
         canais, nomes = canais_de_entrega(completo, cliente, "assunto", pular_whatsapp=True)
         assert nomes == ["telegram", "email"] and [c.nome for c in canais] == ["telegram", "email"]
+
+
+# --- 403 do CallMeBot: bloqueio curto -> esperar e tentar de novo (13/11) --------
+
+
+class CanalComBloqueio:
+    """Recusa com 403 nas tentativas listadas (contando todas as chamadas)."""
+
+    def __init__(self, recusar_chamadas, status=403):
+        self.nome = "whatsapp"
+        self.limite_caracteres = 700
+        self.recebidas: list[str] = []
+        self._recusar = set(recusar_chamadas)
+        self._status = status
+        self._chamadas = 0
+
+    def enviar(self, texto):
+        self._chamadas += 1
+        if self._chamadas in self._recusar:
+            raise ErroDeEnvio(f"whatsapp: HTTP {self._status}", status=self._status)
+        self.recebidas.append(texto)
+        return ResultadoEnvio(canal=self.nome)
+
+
+def test_403_espera_2_min_e_reenvia_a_mesma_parte():
+    esperas: list[float] = []
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3])  # a 3ª chamada (parte 3) leva 403
+    _, telegram, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
+
+    assert resultado.canal == "whatsapp"
+    assert telegram.recebidas == []
+    assert 120 in esperas  # esperou 2 min antes de reenviar
+    assert len(whatsapp.recebidas) == resultado.partes  # nenhuma parte perdida ou repetida
+
+
+def test_403_persistente_desiste_depois_de_2_reenvios_e_cai_no_telegram():
+    esperas: list[float] = []
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3, 4, 5])  # parte 3 recusada 3 vezes
+    _, telegram, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
+
+    assert resultado.canal == "telegram"
+    assert esperas.count(120) == 2  # só 2 reenvios
+    assert "falhou na parte 3/" in telegram.recebidas[0]
+
+
+def test_erro_que_nao_e_bloqueio_nao_e_reenviado():
+    esperas: list[float] = []
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3], status=500)
+    _, telegram, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
+    assert resultado.canal == "telegram"
+    assert 120 not in esperas

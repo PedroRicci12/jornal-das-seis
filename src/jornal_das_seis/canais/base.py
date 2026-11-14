@@ -23,9 +23,12 @@ class ErroDeEnvio(Exception):
     depois de redigido (redigir_com_alvos).
     """
 
-    def __init__(self, mensagem: str, detalhe: str | None = None) -> None:
+    def __init__(
+        self, mensagem: str, detalhe: str | None = None, status: int | None = None
+    ) -> None:
         super().__init__(mensagem)
         self.detalhe = detalhe
+        self.status = status  # código HTTP, quando houver (a entrega decide se reenvia)
 
 
 @runtime_checkable
