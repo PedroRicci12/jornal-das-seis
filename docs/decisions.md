@@ -209,3 +209,17 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Decisão:** intervalo do WhatsApp de **30 s** (9 mensagens ≈ 4 min). Continua provisório.
 - **IPCA:** séries mensais (`mensal = true` na fonte) mostram o mês de referência (`set/2026`). Com `01/09/2026`, o IPCA de setembro (0,82%) parecia contradizer a notícia do IPCA de outubro (0,14%) na mesma edição.
 - **Resumo repetido:** se o resumo do LLM é quase igual ao título (normalizado; contido no título ou com similaridade ≥ 0,85), ele é omitido e o item sai só com título e link. Economiza espaço e, portanto, mensagens.
+
+## D-033 · 403 do CallMeBot: esperar e reenviar antes da reserva (2026-11-13)
+- **Dados reais:**
+  - 12/11: 7 mensagens aceitas com 10 s de intervalo, e a 8ª recebeu 403.
+  - 13/11: com 30 s de intervalo, 6 aceitas (mais 1 teste minutos antes), e a 7ª recebeu 403.
+  - **1,5 min depois do 403**, uma mensagem de teste foi aceita ("Message queued").
+- **Leitura:** um **freio curto contra rajadas**, não um teto diário. Com 3 episódios, o número exato de mensagens e a janela **não estão determinados**; não inventamos uma regra que os dados não sustentam.
+- **Escolha:** no 403 (ou 429), a entrega espera **2 min** e reenvia a **mesma parte**, até **2 vezes**. Se ainda assim falhar, a edição inteira vai para o Telegram (D-029). Outros erros não são reenviados.
+- **Custo:** no pior caso, mais 4 min por parte bloqueada. Uma edição de ~8 partes cabe na janela das 06:00.
+
+## D-034 · Filtro de promoções ampliado (2026-11-13)
+- **Casos reais que passaram:** "Jogos de Luta… em oferta de Black Friday" (sem loja) e "Black November: Notebook… despenca 46% na Amazon" (sem palavra de promoção; link na seção `/achados/` do Tecnoblog).
+- **Novas regras:** as expressões "em oferta" e "em promoção" (**só no singular**: "golpes em promoções falsas", do Procon, é notícia) e links em seções de ofertas (`/achados/`, `/ofertas/`, `/promocoes/`, `/deals/`, `/cupons/`).
+- **Fora de propósito:** "Black Friday" sozinho e "despenca X%" sozinho derrubariam notícias legítimas ("Ações da Amazon despencam 10%").

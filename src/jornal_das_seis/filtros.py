@@ -1,15 +1,23 @@
-"""Filtro de promoções (D-026): tira da edição posts de ofertas de lojas.
+"""Filtro de promoções (D-026, ampliado em 13/11): tira da edição posts de ofertas.
 
 Regra deliberadamente conservadora, para não derrubar notícia legítima sobre
-preços ("Governo anuncia desconto na conta de luz"):
+preços ("Governo anuncia desconto na conta de luz", "Procon alerta para
+promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - "cupom" no título já basta;
-- senão, precisa de uma palavra de promoção E do nome de uma loja.
+- as expressões "em oferta" / "em promoção" bastam;
+- palavra de promoção + nome de uma loja;
+- link numa seção de ofertas do site (ex.: /achados/ do Tecnoblog).
 """
+
+from urllib.parse import urlsplit
 
 from jornal_das_seis.deduplicacao import normalizar_titulo
 from jornal_das_seis.modelos import Item
 
 RADICAIS_PROMOCAO = ("promoc", "ofert", "descont")
+# Só no singular: "golpes em promoções falsas" (Procon) é notícia, não oferta.
+EXPRESSOES = ("em oferta", "em promocao")
+SECOES_DE_OFERTAS = ("achados", "ofertas", "promocoes", "deals", "cupons")
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -25,10 +33,19 @@ LOJAS = (
 )
 
 
-def eh_promocao(titulo: str) -> bool:
+def _secao_de_ofertas(link: str) -> bool:
+    partes = [p.lower() for p in urlsplit(link).path.split("/") if p]
+    return any(p in SECOES_DE_OFERTAS for p in partes)
+
+
+def eh_promocao(titulo: str, link: str = "") -> bool:
     texto = normalizar_titulo(titulo)
     palavras = texto.split()
     if any(p.startswith("cupo") for p in palavras):  # cupom, cupons
+        return True
+    if any(f" {e} " in f" {texto} " for e in EXPRESSOES):
+        return True
+    if link and _secao_de_ofertas(link):
         return True
     tem_promocao = any(p.startswith(RADICAIS_PROMOCAO) for p in palavras)
     tem_loja = any(f" {loja} " in f" {texto} " for loja in LOJAS)
@@ -36,4 +53,4 @@ def eh_promocao(titulo: str) -> bool:
 
 
 def remover_promocoes(itens: list[Item]) -> list[Item]:
-    return [i for i in itens if not eh_promocao(i.titulo)]
+    return [i for i in itens if not eh_promocao(i.titulo, str(i.link))]

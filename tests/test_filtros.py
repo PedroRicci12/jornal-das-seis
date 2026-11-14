@@ -46,3 +46,34 @@ def test_remover_promocoes_mantem_a_ordem():
 
     itens = [item(1, "Notícia boa"), item(2, "Cupom de desconto na Amazon"), item(3, "Outra boa")]
     assert [i.id for i in remover_promocoes(itens)] == ["1", "3"]
+
+
+# --- ampliação de 13/11: casos reais que passaram --------------------------------
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        ("Jogos de Luta para PlayStation em oferta de Black Friday", "https://x.example/games/1"),
+        (
+            "Black November: Notebook despenca 46% na loja",
+            "https://tecnoblog.net/achados/notebook/",
+        ),
+        ("Fones com preço baixo", "https://x.example/ofertas/fones"),
+        ("Smartwatch barato hoje", "https://x.example/deals/watch"),
+    ],
+)
+def test_promocoes_pela_expressao_ou_pela_secao_do_link(titulo, link):
+    assert eh_promocao(titulo, link)
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        ("Procon alerta para golpes em promoções falsas na Black Friday", "https://x.example/n/1"),
+        ("Ações da Amazon despencam 10% após balanço", "https://x.example/mercados/amazon"),
+        ("Senado aprova oferta pública de ações de estatal", "https://x.example/politica/2"),
+    ],
+)
+def test_noticias_legitimas_continuam_passando(titulo, link):
+    assert not eh_promocao(titulo, link)
