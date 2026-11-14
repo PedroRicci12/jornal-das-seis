@@ -47,4 +47,13 @@ Na primeira edição real, com intervalo de 10 s, 7 mensagens de até 700 caract
 | 10/11/2026 17:36 | 1000 | 1578 | 200 | Sim, **incompleta** | **Sim**: parou no caractere 767 (853 bytes UTF-8; 1.221 na URL), depois do `[0500]` e sem `[FIM 1000]`; sem "Ler mais" | HTML "Message to: … Text to send: …" com o texto **inteiro** | **HTTP 200 não garante entrega completa**: o CallMeBot aceitou e ecoou tudo, e o WhatsApp recebeu 77%. |
 | 11/11/2026 17:32 | 1000 (repetição) | 1578 | não informado (a mensagem chegou) | Sim, **incompleta** | **Sim**, no **mesmo ponto**: caractere 767 (853 bytes; 1.221 na URL), logo antes de " futebol" | não informado | **O corte é determinístico**: mesmo texto, mesmo ponto em dois dias. Cai antes de um espaço, o que sugere limite fixo com corte no fim de uma palavra. |
 | 12/11/2026 17:23 | 800 | 1271 | não informado (a mensagem chegou: **o 403 das 09:09 foi temporário**) | Sim, **incompleta** | **Sim**: caractere **768** (854 bytes; 773 UTF-16; 1.222 na URL), **no meio da palavra** ("f\|utebol") | não informado | **O limite é fixo em 768 e não respeita palavras.** Nos dias 2 e 3, o 768º caractere era um espaço, que some no fim da mensagem (por isso pareceu 767). Caracteres, bytes e UTF-16 ainda andam juntos: falta separar qual unidade conta. |
+| 13/11/2026 23:11 | 1000 **só ASCII** | 1068 | 200 ("aceitou") | Sim, **incompleta** | **Sim**: 767 visíveis = 767 bytes; o 768º era um espaço, que some no fim (819 na URL) | HTML "Message to: … Text to send: …" | **O limite é de 768 caracteres Unicode, não de bytes** (seria 854), **nem de UTF-16** (no dia 4 o corte foi em 768 caracteres = 773 UTF-16), **nem do tamanho da URL** (819 aqui, 1.222 no dia 4). |
 | | | | | | | | |
+
+## Conclusão sobre o tamanho (13/11/2026)
+O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, como o `len()` do Python), corta no meio da palavra e mesmo assim responde **HTTP 200**. O limite de 700 da D-023 mede exatamente essa unidade, já conta a numeração `(n/N)` e deixa 68 caracteres de folga.
+
+## Conclusão sobre a taxa (13/11/2026)
+- 403 depois de 7 mensagens seguidas (12/11, 10 s de intervalo) e depois de 7 em ~6 min (13/11, 30 s de intervalo, contando um teste anterior).
+- Uma mensagem **1,5 min depois** do 403 foi aceita: o bloqueio é **curto**.
+- Os dias 6 e 7 (2 mensagens) mediriam menos que as edições reais e foram substituídos pela regra de reenvio (D-033), que as próximas edições validam.
