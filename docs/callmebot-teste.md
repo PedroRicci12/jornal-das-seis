@@ -71,3 +71,24 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
 - Hipótese: o 403 aparece quando essa fila enche, o que explicaria o bloqueio sempre por volta da 7ª mensagem, com 10 s ou com 30 s. O 403 do reenvio das ~08:06, depois de a fila ter sido entregue às 08:05, indica que pode haver também um castigo de alguns minutos. Três episódios não bastam para decidir.
 
 **Próximo teste (15/11):** envio espaçado, com 5 min entre as partes (`enviar --confirmar --intervalo-whatsapp 300`, ~35 a 40 min), para não encher a fila. Se nenhuma parte levar 403, o envio espaçado vira a base do horário da Etapa 8. Se levar, a alternativa é mandar só as manchetes no WhatsApp.
+
+## Edição de 15/11/2026: o espaçamento de 5 min não evitou o 403
+**Fatos** (log com cada parte + horários de chegada informados pelo dono):
+- 6 partes com 5 min de intervalo. Aceitas às 08:00:37, 08:05:37, 08:10:38 e 08:15:39 (partes 1 a 4).
+- A parte 5/6 levou HTTP 403 às 08:20:39 e de novo nos reenvios (08:22:40 e 08:24:42). A edição inteira foi pelo Telegram às 08:24, em 1 mensagem com o aviso. O estado foi gravado (1.472 s no total).
+- **Chegada no WhatsApp:** as partes 1 e 2 juntas numa mensagem às 08:06 (a 1 tinha sido aceita às 08:00), a 3 às 08:11 e a 4 às 08:15.
+
+| Data | Intervalo | Aceitas antes do 403 |
+|---|---|---|
+| 12/11 | 10 s | 7 |
+| 13/11 | 30 s | 6 (+1 teste) |
+| 14/11 | 30 s | 6 |
+| 15/11 | 5 min | 4 |
+
+**Leitura:**
+- Fato: espaçar **não evitou** o 403. A hipótese da fila cheia (14/11) caiu.
+- Fato: o número de mensagens aceitas não acompanha o intervalo e vem caindo.
+- Hipótese: um limite por **quantidade** (por hora, por dia, ou um castigo que endurece a cada 403). Os dados não decidem entre elas.
+- **Lacuna:** o corpo da resposta 403 nunca foi lido. A partir de 16/11, `enviar --diagnostico ARQ` grava esse corpo, redigido, num arquivo local (nunca no log, que é público no Actions, porque o corpo ecoa o telefone).
+
+**Próximo teste (16/11):** 10 min entre as partes, com o corpo do 403 gravado (`enviar --confirmar --intervalo-whatsapp 600 --diagnostico ARQ`, ~50 min). Se o 403 vier de novo por volta da 4ª ou 5ª parte, o intervalo não importa.

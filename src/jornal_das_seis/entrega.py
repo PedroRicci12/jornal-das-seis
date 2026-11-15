@@ -34,6 +34,9 @@ STATUS_BLOQUEIO = {403, 429}
 NOMES = {"whatsapp": "WhatsApp", "telegram": "Telegram", "email": "E-mail"}
 QUEBRA = chr(10)
 
+# (canal, parte "5/6", erro) -> chamado a cada recusa, para diagnóstico (15/11)
+AoRecusar = Callable[[str, str, ErroDeEnvio], None]
+
 
 @dataclass(frozen=True)
 class Tentativa:
@@ -75,7 +78,11 @@ def _mensagens(blocos: list[Bloco], canal: Canal) -> list[str]:
 
 
 def _enviar_com_reenvio(
-    canal: Canal, mensagem: str, esperar: Callable[[float], None], parte: str
+    canal: Canal,
+    mensagem: str,
+    esperar: Callable[[float], None],
+    parte: str,
+    ao_recusar: AoRecusar | None = None,
 ) -> None:
     """Bloqueio curto do canal (403/429) -> espera e reenvia a MESMA parte.
 
@@ -90,6 +97,8 @@ def _enviar_com_reenvio(
             canal.enviar(mensagem)
             return
         except ErroDeEnvio as erro:
+            if ao_recusar is not None:
+                ao_recusar(canal.nome, parte, erro)
             if erro.status not in STATUS_BLOQUEIO or tentativa == reenvios:
                 raise
             log.warning(
@@ -110,11 +119,13 @@ def entregar(
     nomes: Sequence[str] | None = None,
     esperar: Callable[[float], None] = time.sleep,
     intervalos: Mapping[str, float] | None = None,
+    ao_recusar: AoRecusar | None = None,
 ) -> ResultadoEntrega:
     """Tenta cada canal na ordem; `None` = canal não configurado (nome em `nomes`).
 
     `intervalos` sobrepõe INTERVALOS só para os canais informados (ex.: o
-    teste de 14/11 com 5 min entre as partes do WhatsApp).
+    teste de 14/11 com 5 min entre as partes do WhatsApp). `ao_recusar` recebe
+    cada recusa (com o corpo em `erro.detalhe`, ainda NÃO redigido).
     """
     intervalo_por_canal = {**INTERVALOS, **(intervalos or {})}
     tentativas: list[Tentativa] = []
@@ -136,7 +147,7 @@ def entregar(
                 if enviadas:
                     esperar(intervalo_por_canal.get(canal.nome, 1.0))
                 parte = f"{enviadas + 1}/{len(mensagens)}"
-                _enviar_com_reenvio(canal, mensagem, esperar, parte)
+                _enviar_com_reenvio(canal, mensagem, esperar, parte, ao_recusar)
                 enviadas += 1
                 log.info("%s: parte %s aceita", canal.nome, parte)
         except ErroDeEnvio as erro:
@@ -157,11 +168,19 @@ def entregar_e_registrar(
     nomes: Sequence[str] | None = None,
     esperar: Callable[[float], None] = time.sleep,
     intervalos: Mapping[str, float] | None = None,
+    ao_recusar: AoRecusar | None = None,
 ) -> ResultadoEntrega:
     """Entrega e, SÓ SE algum canal entregou a edição inteira, registra os itens
     no estado (com poda de 30 dias). Com ErroEntrega, o estado não muda e as
     notícias voltam na próxima edição (D-021)."""
-    resultado = entregar(edicao.blocos, canais, nomes=nomes, esperar=esperar, intervalos=intervalos)
+    resultado = entregar(
+        edicao.blocos,
+        canais,
+        nomes=nomes,
+        esperar=esperar,
+        intervalos=intervalos,
+        ao_recusar=ao_recusar,
+    )
     estado = Estado.carregar(caminho_estado)
     estado.registrar(edicao.itens, hoje)
     estado.podar(hoje)

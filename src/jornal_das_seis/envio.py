@@ -7,23 +7,31 @@ chave, e-mail nem nome de cidade: só contagens, canal e motivos.
 
 import logging
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 
 import httpx
 
-from jornal_das_seis.canais.base import Canal
+from jornal_das_seis.canais.base import Canal, ErroDeEnvio
 from jornal_das_seis.canais.callmebot import CanalCallMeBot
 from jornal_das_seis.canais.email import CanalEmail
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
 from jornal_das_seis.edicao import gerar_edicao
-from jornal_das_seis.entrega import INTERVALOS, ErroEntrega, _mensagens, entregar_e_registrar
+from jornal_das_seis.entrega import (
+    INTERVALOS,
+    AoRecusar,
+    ErroEntrega,
+    _mensagens,
+    entregar_e_registrar,
+)
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.fontes import carregar_todas_fontes, textos_privados
 from jornal_das_seis.log import configurar_logs
 from jornal_das_seis.montagem import FUSO, LIMITE_MENSAGEM
+from jornal_das_seis.privacidade import Alvos, alvos_da_config, redigir_com_alvos
 from jornal_das_seis.resumidor import ResumidorSemResumo
 from jornal_das_seis.resumidores.gemini import ResumidorGemini
 
@@ -52,6 +60,29 @@ def canais_de_entrega(
     return canais, nomes
 
 
+def gravador_de_diagnostico(
+    caminho: Path, alvos: Alvos, relogio: Callable[[], datetime] = datetime.now
+) -> AoRecusar:
+    """Grava cada recusa num arquivo LOCAL, com o corpo da resposta redigido.
+
+    O corpo do CallMeBot ecoa o telefone: por isso ele vai para um arquivo
+    fora do Git e nunca para o log, que é público no Actions. Uma linha por
+    recusa; o arquivo só é criado na primeira recusa.
+    """
+
+    def gravar(canal: str, parte: str, erro: ErroDeEnvio) -> None:
+        corpo = " ".join((erro.detalhe or "").split())
+        corpo = redigir_com_alvos(corpo, alvos) if corpo else "(sem corpo)"
+        linha = f"{relogio():%Y-%m-%d %H:%M:%S} {canal} parte {parte} HTTP {erro.status}: {corpo}"
+        try:
+            with caminho.open("a", encoding="utf-8") as arquivo:
+                arquivo.write(linha + "\n")
+        except OSError as erro_arquivo:  # o diagnóstico nunca derruba a entrega
+            log.warning("diagnóstico: não foi possível gravar (%s)", type(erro_arquivo).__name__)
+
+    return gravar
+
+
 def estimativa_de_duracao(mensagens: int, intervalo: float) -> str:
     """Tempo só das esperas entre as partes (sem reenvios), arredondado em minutos."""
     return f"~{round(max(mensagens - 1, 0) * intervalo / 60)} min"
@@ -64,6 +95,7 @@ def enviar(
     pular_whatsapp: bool = False,
     limite: int = LIMITE_MENSAGEM,
     intervalo_whatsapp: int | None = None,
+    diagnostico: Path | None = None,
 ) -> int:
     config = Config()
     intervalos = {"whatsapp": float(intervalo_whatsapp)} if intervalo_whatsapp else {}
@@ -113,8 +145,17 @@ def enviar(
             return 0
 
         try:
+            ao_recusar = None
+            if diagnostico is not None:
+                ao_recusar = gravador_de_diagnostico(diagnostico, alvos_da_config(config))
             resultado = entregar_e_registrar(
-                edicao, canais, caminho_estado, hoje, nomes=nomes, intervalos=intervalos
+                edicao,
+                canais,
+                caminho_estado,
+                hoje,
+                nomes=nomes,
+                intervalos=intervalos,
+                ao_recusar=ao_recusar,
             )
         except ErroEntrega as erro:
             log.error("entrega falhou em todos os canais: %s", erro)

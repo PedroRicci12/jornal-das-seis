@@ -27,7 +27,7 @@ uv run ruff format .                      # formatação
 uv run python -m jornal_das_seis coletar [--secao ia]   # coleta real e relatório (não envia, sem LLM)
 uv run python -m jornal_das_seis edicao [--sem-llm] [--com-fontes ARQ]  # edição de hoje (não envia, não grava estado)
 uv run python scripts/avaliar_fidelidade.py              # teste de fidelidade na amostra fixa (usa a cota do Gemini)
-uv run python -m jornal_das_seis enviar [--confirmar] [--pular-whatsapp] [--intervalo-whatsapp S]  # ENVIA de verdade só com --confirmar; peça OK ao dono antes
+uv run python -m jornal_das_seis enviar [--confirmar] [--pular-whatsapp] [--intervalo-whatsapp S] [--diagnostico ARQ]  # ENVIA de verdade só com --confirmar; peça OK ao dono antes
 ```
 Fontes ativas: `fontes/fontes.toml` (uma `[[fonte]]` por fonte, com `modo` e `idioma`). As cidades são **fontes privadas** em `fontes/cidades.local.toml` (fora do Git; no Actions, secret `FONTES_CIDADES`), carregadas por `carregar_todas_fontes` e mostradas em log público só como "cidade N" (`coletar_todas(..., publico=True)`). Coletores em `src/jornal_das_seis/coletores/` implementam o Protocol `Coletor` e devolvem `Item` (notícia), `Indicador` (BCB) ou `Partida` (futebol). Só `Item` com `modo="resumo"` pode ir ao LLM. `coletar_todas` isola falhas por fonte.
 O README existe em português (`README.md`) e inglês (`README.en.md`): ao fechar cada etapa, atualize os dois.

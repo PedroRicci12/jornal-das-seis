@@ -82,3 +82,30 @@ def test_promocoes_pela_expressao_ou_pela_secao_do_link(titulo, link):
 )
 def test_noticias_legitimas_continuam_passando(titulo, link):
     assert not eh_promocao(titulo, link)
+
+
+# --- 15/11: desconto em inglês ("$40 off", "25% off") -----------------------------
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Samsung's 1TB 990 SSD drops to 19 cents per GB — grab it for $40 off",
+        "This 4K monitor is 25% off today",
+        "Save $1,200 off a gaming laptop",
+    ],
+)
+def test_desconto_em_ingles_e_promocao(titulo):
+    assert eh_promocao(titulo, "https://www.tomshardware.com/pc-components/x")
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Intel cuts prices of its CPUs",
+        "Stocks fall 10% after earnings",
+        "Dell lays off 5% of staff",
+    ],
+)
+def test_noticias_em_ingles_com_numeros_passam(titulo):
+    assert not eh_promocao(titulo, "https://x.example/news/1")
