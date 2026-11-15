@@ -180,6 +180,12 @@ def main(argv: list[str] | None = None) -> int:
         metavar="SEGUNDOS",
         help="segundos entre as partes do WhatsApp (padrão: 30)",
     )
+    env.add_argument(
+        "--diagnostico",
+        type=Path,
+        metavar="ARQ",
+        help="grava neste arquivo LOCAL o corpo (redigido) de cada recusa; fora do Git",
+    )
 
     args = parser.parse_args(argv)
     if args.comando == "enviar":
@@ -189,6 +195,7 @@ def main(argv: list[str] | None = None) -> int:
             args.confirmar,
             args.pular_whatsapp,
             intervalo_whatsapp=args.intervalo_whatsapp,
+            diagnostico=args.diagnostico,
         )
     if args.comando == "edicao":
         return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)

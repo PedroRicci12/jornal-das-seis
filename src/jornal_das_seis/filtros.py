@@ -6,9 +6,11 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - "cupom" no título já basta;
 - as expressões "em oferta" / "em promoção" bastam;
 - palavra de promoção + nome de uma loja;
-- link numa seção de ofertas do site (ex.: /achados/ do Tecnoblog).
+- link numa seção de ofertas do site (ex.: /achados/ do Tecnoblog);
+- desconto em inglês no título: "$40 off", "25% off" (15/11).
 """
 
+import re
 from urllib.parse import urlsplit
 
 from jornal_das_seis.deduplicacao import normalizar_titulo
@@ -25,6 +27,8 @@ SECOES_DE_OFERTAS = (
     "cupons",
     "gift-guides-seasonal-sales",  # guias de compra do Tom's Hardware (14/11)
 )
+# Desconto em inglês, no título cru (a normalização tira "$" e "%"): "$40 off", "25% off"
+DESCONTO_EM_INGLES = re.compile(r"(\$\s?\d[\d.,]*|\d+(?:[.,]\d+)?\s?%)\s+off\b")
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -53,6 +57,8 @@ def eh_promocao(titulo: str, link: str = "") -> bool:
     if any(f" {e} " in f" {texto} " for e in EXPRESSOES):
         return True
     if link and _secao_de_ofertas(link):
+        return True
+    if DESCONTO_EM_INGLES.search(titulo.lower()):
         return True
     tem_promocao = any(p.startswith(RADICAIS_PROMOCAO) for p in palavras)
     tem_loja = any(f" {loja} " in f" {texto} " for loja in LOJAS)

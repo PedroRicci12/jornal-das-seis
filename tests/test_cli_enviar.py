@@ -39,3 +39,12 @@ def test_sem_a_opcao_o_envio_usa_o_padrao(monkeypatch):
 )
 def test_estimativa_conta_so_os_intervalos_entre_as_partes(mensagens, intervalo, esperado):
     assert estimativa_de_duracao(mensagens, intervalo) == esperado
+
+
+def test_diagnostico_chega_ao_envio(monkeypatch, tmp_path):
+    recebido = {}
+    monkeypatch.setattr(cli, "executar_envio", lambda *a, **k: recebido.update(k) or 0)
+    cli.main(["enviar", "--diagnostico", str(tmp_path / "d.txt")])
+    assert recebido["diagnostico"] == tmp_path / "d.txt"
+    cli.main(["enviar"])
+    assert recebido["diagnostico"] is None

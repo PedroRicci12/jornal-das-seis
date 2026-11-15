@@ -220,6 +220,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Custo:** no pior caso, mais 4 min por parte bloqueada. Uma edição de ~8 partes cabe na janela das 06:00.
 - **Resultado em 14/11:** **não bastou.** A parte 7/9 levou 403 três vezes (na hora, 2 min e 4 min depois), e a edição foi pelo Telegram. As partes 3 a 6 chegaram juntas às 08:05, sinal de que o CallMeBot enfileira as mensagens (detalhes em `docs/callmebot-teste.md`). O reenvio continua como rede de segurança.
 - **Experimento em curso:** envio espaçado, com 5 min entre as partes do WhatsApp (`--intervalo-whatsapp 300`). O padrão segue em 30 s até o resultado; a decisão vira a D-035.
+- **Resultado em 15/11:** com 5 min entre as partes, o WhatsApp aceitou só 4 de 6 e deu 403 na 5/6 (e nos 2 reenvios). Espaçar não evitou o bloqueio. Próximo teste: 10 min, gravando o corpo do 403 com `--diagnostico`. A ordem de reserva continua WhatsApp → Telegram → e-mail (decisão do dono).
 
 ## D-034 · Filtro de promoções ampliado (2026-11-13)
 - **Casos reais que passaram:** "Jogos de Luta… em oferta de Black Friday" (sem loja) e "Black November: Notebook… despenca 46% na Amazon" (sem palavra de promoção; link na seção `/achados/` do Tecnoblog).

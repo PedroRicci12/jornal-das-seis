@@ -294,3 +294,45 @@ def test_log_mostra_cada_reenvio_com_status_e_tentativa(caplog):
     assert reenvios[0].getMessage().startswith("whatsapp: HTTP 403 na parte 3/")
     assert reenvios[0].getMessage().endswith("nova tentativa 1/2 em 120 s")
     assert reenvios[1].getMessage().endswith("nova tentativa 2/2 em 120 s")
+
+
+# --- 15/11: motivo do 403 (corpo da resposta) para diagnóstico --------------------
+
+
+class CanalQueRecusaComCorpo:
+    nome = "whatsapp"
+    limite_caracteres = 700
+
+    def __init__(self, recusar_chamadas):
+        self._recusar = set(recusar_chamadas)
+        self._chamadas = 0
+        self.recebidas: list[str] = []
+
+    def enviar(self, texto):
+        self._chamadas += 1
+        if self._chamadas in self._recusar:
+            raise ErroDeEnvio("whatsapp: HTTP 403", detalhe="corpo do 403", status=403)
+        self.recebidas.append(texto)
+        return ResultadoEnvio(canal=self.nome)
+
+
+def test_ao_recusar_e_chamado_em_cada_recusa_com_parte_e_erro():
+    recusas = []
+    whatsapp = CanalQueRecusaComCorpo(recusar_chamadas=[3, 4, 5])
+    _, telegram, _ = _canais()
+    entregar(
+        _blocos(),
+        [whatsapp, telegram],
+        esperar=lambda s: None,
+        ao_recusar=lambda canal, parte, erro: recusas.append((canal, parte, erro.detalhe)),
+    )
+    assert len(recusas) == 3  # o 403 e os 2 reenvios
+    assert all(
+        c == "whatsapp" and p.startswith("3/") and d == "corpo do 403" for c, p, d in recusas
+    )
+
+
+def test_sem_ao_recusar_a_entrega_funciona_igual():
+    whatsapp = CanalQueRecusaComCorpo(recusar_chamadas=[3])
+    resultado = entregar(_blocos(), [whatsapp], esperar=lambda s: None)
+    assert resultado.canal == "whatsapp"
