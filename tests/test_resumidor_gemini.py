@@ -189,3 +189,10 @@ def test_chave_nunca_aparece_no_log():
         raiz.setLevel(nivel)
         logging.getLogger("httpx").setLevel(logging.WARNING)
     assert CHAVE not in buffer.getvalue()
+
+
+def test_motivo_da_falha_vai_para_o_log_sem_a_chave(caplog):
+    caplog.set_level(logging.INFO, logger="jornal_das_seis.resumo")
+    _resumidor(lambda req: httpx.Response(429)).resumir([_item(1)])
+    assert "cota esgotada (HTTP 429)" in caplog.text
+    assert CHAVE not in caplog.text

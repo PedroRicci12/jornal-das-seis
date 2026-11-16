@@ -336,3 +336,110 @@ def test_sem_ao_recusar_a_entrega_funciona_igual():
     whatsapp = CanalQueRecusaComCorpo(recusar_chamadas=[3])
     resultado = entregar(_blocos(), [whatsapp], esperar=lambda s: None)
     assert resultado.canal == "whatsapp"
+
+
+# --- D-035: compacta no WhatsApp + completa sempre no Telegram (16/11) ----------
+
+
+def _edicao_dupla():
+    from datetime import UTC, datetime
+
+    from jornal_das_seis.edicao import Edicao
+    from jornal_das_seis.modelos import Item, Secao
+
+    def item(n):
+        return Item(
+            id=f"id{n}",
+            secao=Secao.IA,
+            fonte="F",
+            titulo=f"Notícia {n}",
+            link=f"https://x.example/{n}",
+            trecho="",
+            publicado_em=datetime(2026, 11, 16, tzinfo=UTC),
+        )
+
+    itens = [item(1), item(2), item(3)]
+    return Edicao(
+        mensagens=[],
+        itens=itens,
+        blocos=_blocos(12),
+        blocos_whatsapp=[Bloco("*Jornal das Seis* · compacta"), Bloco("📲 _No Telegram: +2_")],
+        itens_whatsapp=itens[:1],
+    )
+
+
+def test_whatsapp_ok_recebe_a_compacta_e_o_telegram_a_completa_sem_aviso():
+    from jornal_das_seis.entrega import entregar_edicao
+
+    whatsapp, telegram, email = _canais()
+    r = entregar_edicao(_edicao_dupla(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert whatsapp.recebidas == ["*Jornal das Seis* · compacta\n\n📲 _No Telegram: +2_"]
+    assert r.compacta is not None and r.completa is not None
+    assert r.completa.canal == "telegram"
+    assert "⚠️" not in telegram.recebidas[0]
+    assert "https://x.example/11" in "\n".join(telegram.recebidas)  # edição inteira
+    assert email.recebidas == []
+    assert r.falhas == []
+
+
+def test_whatsapp_falha_e_o_telegram_recebe_a_completa_com_aviso():
+    from jornal_das_seis.entrega import entregar_edicao
+
+    whatsapp, telegram, email = _canais(whatsapp=1)
+    r = entregar_edicao(_edicao_dupla(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert r.compacta is None
+    assert telegram.recebidas[0].startswith("⚠️ WhatsApp falhou na parte 1/1")
+    assert [t.canal for t in r.falhas] == ["whatsapp"]
+
+
+def test_telegram_falha_e_o_email_recebe_a_completa():
+    from jornal_das_seis.entrega import entregar_edicao
+
+    whatsapp, telegram, email = _canais(telegram=1)
+    r = entregar_edicao(_edicao_dupla(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert r.compacta is not None and r.completa.canal == "email"
+    assert "Telegram falhou na parte 1/" in email.recebidas[0]
+    assert "WhatsApp" not in email.recebidas[0].split("\n")[0]  # o WhatsApp não falhou
+
+
+def test_sem_whatsapp_na_lista_a_completa_segue_a_reserva():
+    from jornal_das_seis.entrega import entregar_edicao
+
+    _, telegram, email = _canais()
+    r = entregar_edicao(
+        _edicao_dupla(), [telegram, email], nomes=["telegram", "email"], esperar=lambda s: None
+    )
+    assert r.compacta is None and r.completa.canal == "telegram"
+
+
+def test_estado_registra_tudo_quando_a_completa_chega(tmp_path):
+    from datetime import date
+
+    from jornal_das_seis.entrega import entregar_e_registrar
+    from jornal_das_seis.estado import Estado
+
+    caminho = tmp_path / "enviados.json"
+    entregar_e_registrar(
+        _edicao_dupla(), list(_canais()), caminho, date(2026, 11, 16), esperar=lambda s: None
+    )
+    assert set(Estado.carregar(caminho).links) == {"id1", "id2", "id3"}
+
+
+def test_estado_registra_so_a_compacta_quando_so_ela_chega(tmp_path):
+    from datetime import date
+
+    from jornal_das_seis.entrega import entregar_e_registrar
+    from jornal_das_seis.estado import Estado
+
+    caminho = tmp_path / "enviados.json"
+    entregar_e_registrar(
+        _edicao_dupla(),
+        list(_canais(telegram=1, email=1)),
+        caminho,
+        date(2026, 11, 16),
+        esperar=lambda s: None,
+    )
+    assert set(Estado.carregar(caminho).links) == {"id1"}  # o resto volta amanhã

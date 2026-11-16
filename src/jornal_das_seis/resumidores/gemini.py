@@ -127,13 +127,15 @@ class ResumidorGemini:
             resumos.append(Resumo(item_id=item.id, texto=texto, com_resumo=True))
         log.info(
             "resumo: %s, %d requisições, %d tokens de entrada, %d de saída, "
-            "%d resumidos, %d sem resumo",
+            "%d resumidos, %d sem resumo%s",
             self.metricas.modelo,
             self.metricas.requisicoes,
             self.metricas.tokens_entrada,
             self.metricas.tokens_saida,
             self.metricas.resumidos,
             self.metricas.sem_resumo,
+            # Os motivos nunca trazem a chave nem a URL (só status e tipo do erro).
+            f"; falhas: {'; '.join(self.metricas.motivos)}" if self.metricas.motivos else "",
         )
         return resumos
 

@@ -92,3 +92,23 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
 - **Lacuna:** o corpo da resposta 403 nunca foi lido. A partir de 16/11, `enviar --diagnostico ARQ` grava esse corpo, redigido, num arquivo local (nunca no log, que é público no Actions, porque o corpo ecoa o telefone).
 
 **Próximo teste (16/11):** 10 min entre as partes, com o corpo do 403 gravado (`enviar --confirmar --intervalo-whatsapp 600 --diagnostico ARQ`, ~50 min). Se o 403 vier de novo por volta da 4ª ou 5ª parte, o intervalo não importa.
+
+## Edição de 16/11/2026: 10 min de intervalo, 7 aceitas e o corpo do 403
+**Fatos** (log + arquivo de diagnóstico + horários informados pelo dono):
+- 10 partes com 10 min de intervalo (o Gemini falhou e os 10 itens elegíveis saíram sem resumo, o que aumentou a edição). As partes 1 a 7 foram aceitas das 10:44:41 às 11:44:46.
+- A parte 8/10 levou HTTP 403 às 11:54:47 e nos 2 reenvios. A edição inteira foi pelo Telegram às 11:58:51, em 2 mensagens. O estado foi gravado (4.462 s no total).
+- **Chegada no WhatsApp:** cada parte chegou no minuto em que foi aceita (10:44, 10:54, 11:04, 11:14, 11:24, 11:36 e 11:45), e nenhuma veio junto com outra.
+- **Corpo do 403** (gravado com `--diagnostico`, redigido): a página padrão "403 Forbidden — You don't have permission to access this resource" do Apache em `cmb-app.callmebot.com`, igual nas 3 tentativas. **Não há motivo nem limite escrito.**
+
+| Data | Intervalo | Aceitas antes do 403 |
+|---|---|---|
+| 12/11 | 10 s | 7 |
+| 13/11 | 30 s | 6 (+1 teste) |
+| 14/11 | 30 s | 6 |
+| 15/11 | 5 min | 4 |
+| 16/11 | 10 min | 7 |
+
+## Conclusão sobre a quantidade de mensagens (16/11/2026)
+- Em 5 edições reais, o CallMeBot recusou com 403 depois de **4 a 7 mensagens**, com qualquer intervalo de 10 s a 10 min. Nenhuma edição com mais de 4 partes chegou inteira.
+- Hipótese (não confirmada): uma regra de bloqueio no servidor web, antes da aplicação do CallMeBot. Por isso o 403 não diz o motivo.
+- **Decisão (D-035):** o WhatsApp recebe uma edição compacta de até 3 partes, abaixo do menor número observado (4), e o Telegram recebe sempre a edição completa.

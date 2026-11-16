@@ -2,6 +2,8 @@
 
 - Cada canal redivide a MESMA edição (blocos) no próprio limite: 700 no
   WhatsApp, 4.096 no Telegram, uma mensagem só no e-mail.
+- D-035: o WhatsApp recebe a edição COMPACTA (até 3 partes) e o Telegram
+  recebe SEMPRE a completa; o e-mail, só se o Telegram falhar.
 - Falhou qualquer parte? A edição INTEIRA vai pelo próximo canal, com um
   aviso no topo dizendo o que falhou (D-029).
 - Intervalo entre mensagens: 30 s no WhatsApp (provisório, ajustável por
@@ -120,15 +122,18 @@ def entregar(
     esperar: Callable[[float], None] = time.sleep,
     intervalos: Mapping[str, float] | None = None,
     ao_recusar: AoRecusar | None = None,
+    falhas_anteriores: Sequence[Tentativa] = (),
 ) -> ResultadoEntrega:
     """Tenta cada canal na ordem; `None` = canal não configurado (nome em `nomes`).
 
     `intervalos` sobrepõe INTERVALOS só para os canais informados (ex.: o
     teste de 14/11 com 5 min entre as partes do WhatsApp). `ao_recusar` recebe
     cada recusa (com o corpo em `erro.detalhe`, ainda NÃO redigido).
+    `falhas_anteriores` entram no aviso do primeiro canal (D-035: a falha da
+    compacta no WhatsApp aparece no topo da completa no Telegram).
     """
     intervalo_por_canal = {**INTERVALOS, **(intervalos or {})}
-    tentativas: list[Tentativa] = []
+    tentativas: list[Tentativa] = list(falhas_anteriores)
     for posicao, canal in enumerate(canais):
         if canal is None:
             nome = nomes[posicao] if nomes else f"canal {posicao + 1}"
@@ -160,6 +165,52 @@ def entregar(
     raise ErroEntrega(tentativas)
 
 
+@dataclass
+class ResultadoEdicao:
+    """D-035: a compacta (WhatsApp) e a completa (Telegram ou e-mail) são duas entregas."""
+
+    compacta: ResultadoEntrega | None
+    completa: ResultadoEntrega | None
+    falhas: list[Tentativa] = field(default_factory=list)
+
+
+def entregar_edicao(
+    edicao: Edicao,
+    canais: Sequence[Canal | None],
+    nomes: Sequence[str] | None = None,
+    esperar: Callable[[float], None] = time.sleep,
+    intervalos: Mapping[str, float] | None = None,
+    ao_recusar: AoRecusar | None = None,
+) -> ResultadoEdicao:
+    """O 1º canal, se for o WhatsApp, recebe a compacta; os demais, em ordem de
+    reserva, a completa (com aviso se o WhatsApp falhou). ErroEntrega só se nada
+    chegou a lugar nenhum."""
+    nomes = (
+        list(nomes) if nomes else [c.nome if c else f"canal {k + 1}" for k, c in enumerate(canais)]
+    )
+    opcoes = {"esperar": esperar, "intervalos": intervalos, "ao_recusar": ao_recusar}
+    falhas: list[Tentativa] = []
+    compacta = None
+    reservas, nomes_reservas = list(canais), nomes
+    if nomes and nomes[0] == "whatsapp":
+        reservas, nomes_reservas = list(canais[1:]), nomes[1:]
+        blocos = edicao.blocos_whatsapp or edicao.blocos
+        try:
+            compacta = entregar(blocos, canais[:1], nomes=["whatsapp"], **opcoes)
+        except ErroEntrega as erro:
+            falhas.extend(erro.tentativas)
+
+    try:
+        completa = entregar(
+            edicao.blocos, reservas, nomes=nomes_reservas, falhas_anteriores=falhas, **opcoes
+        )
+    except ErroEntrega as erro:
+        if compacta is None:
+            raise
+        return ResultadoEdicao(compacta, None, [t for t in erro.tentativas if not t.ok])
+    return ResultadoEdicao(compacta, completa, [t for t in completa.tentativas if not t.ok])
+
+
 def entregar_e_registrar(
     edicao: Edicao,
     canais: Sequence[Canal | None],
@@ -169,20 +220,24 @@ def entregar_e_registrar(
     esperar: Callable[[float], None] = time.sleep,
     intervalos: Mapping[str, float] | None = None,
     ao_recusar: AoRecusar | None = None,
-) -> ResultadoEntrega:
-    """Entrega e, SÓ SE algum canal entregou a edição inteira, registra os itens
-    no estado (com poda de 30 dias). Com ErroEntrega, o estado não muda e as
-    notícias voltam na próxima edição (D-021)."""
-    resultado = entregar(
-        edicao.blocos,
+) -> ResultadoEdicao:
+    """Entrega (D-035) e registra no estado o que chegou (com poda de 30 dias):
+    todos os itens se a completa chegou; só os da compacta se só ela chegou.
+    Com ErroEntrega, o estado não muda e as notícias voltam amanhã (D-021)."""
+    resultado = entregar_edicao(
+        edicao,
         canais,
         nomes=nomes,
         esperar=esperar,
         intervalos=intervalos,
         ao_recusar=ao_recusar,
     )
+    if resultado.completa is not None or not edicao.blocos_whatsapp:
+        registrados = edicao.itens
+    else:
+        registrados = edicao.itens_whatsapp
     estado = Estado.carregar(caminho_estado)
-    estado.registrar(edicao.itens, hoje)
+    estado.registrar(registrados, hoje)
     estado.podar(hoje)
     estado.salvar(caminho_estado)
     return resultado
