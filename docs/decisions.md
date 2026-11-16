@@ -221,8 +221,26 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Resultado em 14/11:** **não bastou.** A parte 7/9 levou 403 três vezes (na hora, 2 min e 4 min depois), e a edição foi pelo Telegram. As partes 3 a 6 chegaram juntas às 08:05, sinal de que o CallMeBot enfileira as mensagens (detalhes em `docs/callmebot-teste.md`). O reenvio continua como rede de segurança.
 - **Experimento em curso:** envio espaçado, com 5 min entre as partes do WhatsApp (`--intervalo-whatsapp 300`). O padrão segue em 30 s até o resultado; a decisão vira a D-035.
 - **Resultado em 15/11:** com 5 min entre as partes, o WhatsApp aceitou só 4 de 6 e deu 403 na 5/6 (e nos 2 reenvios). Espaçar não evitou o bloqueio. Próximo teste: 10 min, gravando o corpo do 403 com `--diagnostico`. A ordem de reserva continua WhatsApp → Telegram → e-mail (decisão do dono).
+- **Resultado em 16/11:** com 10 min, 7 aceitas e 403 na 8/10. O corpo do 403 é uma página genérica do Apache, sem motivo. O reenvio continua como rede de segurança; a solução é a D-035.
 
 ## D-034 · Filtro de promoções ampliado (2026-11-13)
 - **Casos reais que passaram:** "Jogos de Luta… em oferta de Black Friday" (sem loja) e "Black November: Notebook… despenca 46% na Amazon" (sem palavra de promoção; link na seção `/achados/` do Tecnoblog).
 - **Novas regras:** as expressões "em oferta" e "em promoção" (**só no singular**: "golpes em promoções falsas", do Procon, é notícia) e links em seções de ofertas (`/achados/`, `/ofertas/`, `/promocoes/`, `/deals/`, `/cupons/`).
 - **Fora de propósito:** "Black Friday" sozinho e "despenca X%" sozinho derrubariam notícias legítimas ("Ações da Amazon despencam 10%").
+
+## D-035 · WhatsApp com edição compacta (até 3 partes) e Telegram sempre com a completa (2026-11-16)
+- **Dados:** em 5 edições reais (12 a 16/11), o CallMeBot aceitou 7, 7, 6, 4 e 7 mensagens e depois recusou com HTTP 403, com intervalos de 10 s a 10 min. O corpo do 403 não diz o motivo (página genérica do servidor). Detalhes em `docs/callmebot-teste.md`.
+- **Escolha do dono:**
+  - O **WhatsApp** recebe uma **edição compacta**, de no máximo 3 partes de 700 caracteres, abaixo do menor número aceito (4).
+    - Cada notícia sai com título e link. Os resumos ficam na completa.
+    - As notícias entram em rodízio por seção: a 1ª de cada seção, depois a 2ª, depois a 3ª. Indicadores e futebol ficam sempre.
+    - O rodapé diz quantas notícias de cada seção ficaram só no Telegram.
+  - O **Telegram** recebe **sempre** a edição completa: sem aviso quando o WhatsApp deu certo, com o aviso da D-029 quando falhou.
+  - O **e-mail** só entra se o Telegram falhar.
+- **Ordem de reserva:** continua WhatsApp → Telegram → e-mail. Isto **substitui** a parte da D-029 em que o Telegram só recebia quando o WhatsApp falhava.
+- **Estado:**
+  - a completa chegou (Telegram ou e-mail): todos os itens são registrados;
+  - só a compacta chegou: só os itens dela são registrados, e o resto volta no dia seguinte;
+  - nada chegou: nada é registrado.
+- **Trade-off:** o WhatsApp deixa de ter a edição inteira nos dias com muitas notícias. O dono vê ali o que ficou de fora e lê o resto no Telegram.
+- **Gemini:** o log do resumo passa a trazer o motivo da falha (ex.: "cota esgotada (HTTP 429)"). Em 16/11, a falha ficou sem explicação porque o motivo era guardado mas não registrado.

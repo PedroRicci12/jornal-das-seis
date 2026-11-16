@@ -130,7 +130,14 @@ def enviar(
                 if canal is None:
                     log.info("prévia: %s não configurado", nome)
                     continue
-                mensagens = _mensagens(edicao.blocos, canal)
+                compacta = nome == "whatsapp" and bool(edicao.blocos_whatsapp)
+                mensagens = _mensagens(edicao.blocos_whatsapp if compacta else edicao.blocos, canal)
+                if compacta:
+                    log.info(
+                        "prévia: whatsapp leva a compacta com %d de %d notícias",
+                        len(edicao.itens_whatsapp),
+                        len(edicao.itens),
+                    )
                 maior = max((len(m) for m in mensagens), default=0)
                 intervalo = intervalos.get(nome, INTERVALOS.get(nome, 1.0))
                 log.info(
@@ -161,14 +168,20 @@ def enviar(
             log.error("entrega falhou em todos os canais: %s", erro)
             return 1
 
-    for tentativa in resultado.tentativas:
-        if not tentativa.ok:
-            log.warning("reserva acionada: %s", tentativa.descricao())
-    log.info(
-        "entregue por %s em %d mensagens; %d itens registrados no estado; %.0f s no total",
-        resultado.canal,
-        resultado.partes,
-        len(edicao.itens),
-        time.monotonic() - inicio,
-    )
+    for tentativa in resultado.falhas:
+        log.warning("reserva acionada: %s", tentativa.descricao())
+    if resultado.compacta is not None:
+        log.info(
+            "whatsapp: compacta em %d mensagens (%d de %d notícias)",
+            resultado.compacta.partes,
+            len(edicao.itens_whatsapp),
+            len(edicao.itens),
+        )
+    if resultado.completa is not None:
+        log.info(
+            "%s: completa em %d mensagens", resultado.completa.canal, resultado.completa.partes
+        )
+    else:
+        log.warning("a edição completa não chegou: só os itens da compacta foram registrados")
+    log.info("%.0f s no total", time.monotonic() - inicio)
     return 0

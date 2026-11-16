@@ -12,7 +12,13 @@ from jornal_das_seis.deduplicacao import deduplicar
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.filtros import remover_promocoes
 from jornal_das_seis.modelos import Item, Resumo
-from jornal_das_seis.montagem import LIMITE_MENSAGEM, Bloco, dividir_mensagens, montar_blocos
+from jornal_das_seis.montagem import (
+    LIMITE_MENSAGEM,
+    Bloco,
+    compactar,
+    dividir_mensagens,
+    montar_blocos,
+)
 from jornal_das_seis.resumidor import Resumidor
 from jornal_das_seis.selecao import ITENS_POR_SECAO, selecionar
 from jornal_das_seis.texto_teste import tamanho_na_url
@@ -25,6 +31,10 @@ class Edicao:
     resumos: dict[str, Resumo] = field(default_factory=dict)
     # A edição em blocos: cada canal redivide no próprio limite (Etapa 7)
     blocos: list[Bloco] = field(default_factory=list)
+    # D-035: versão compacta do WhatsApp (até 3 partes) e os itens que entraram nela.
+    # Vazia = o WhatsApp recebe `blocos` (edições montadas à mão nos testes).
+    blocos_whatsapp: list[Bloco] = field(default_factory=list)
+    itens_whatsapp: list[Item] = field(default_factory=list)
 
 
 def gerar_edicao(
@@ -47,8 +57,21 @@ def gerar_edicao(
         coleta.partidas,
         [f.fonte for f in coleta.falhas],
     )
+    blocos_whatsapp, itens_whatsapp = compactar(
+        hoje,
+        itens,
+        coleta.indicadores,
+        coleta.partidas,
+        [f.fonte for f in coleta.falhas],
+        limite,
+    )
     return Edicao(
-        mensagens=dividir_mensagens(blocos, limite), itens=itens, resumos=resumos, blocos=blocos
+        mensagens=dividir_mensagens(blocos, limite),
+        itens=itens,
+        resumos=resumos,
+        blocos=blocos,
+        blocos_whatsapp=blocos_whatsapp,
+        itens_whatsapp=itens_whatsapp,
     )
 
 
@@ -69,6 +92,13 @@ def formatar_edicao(edicao: Edicao, limite: int) -> str:
         f"===== {len(edicao.itens)} itens · {total} mensagens · maior: {maior}/{limite}"
         f" · itens sem resumo: {sem_resumo} · nada foi enviado nem gravado ====="
     )
+    if edicao.blocos_whatsapp:
+        compacta = dividir_mensagens(edicao.blocos_whatsapp, limite)
+        partes.append(
+            f"===== WhatsApp (compacta, D-035): {len(compacta)} mensagens · "
+            f"{len(edicao.itens_whatsapp)} de {len(edicao.itens)} notícias ====="
+        )
+        partes.extend(compacta)
     return "\n\n".join(partes) + "\n"
 
 
