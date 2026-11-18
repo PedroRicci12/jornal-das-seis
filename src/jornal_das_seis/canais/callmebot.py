@@ -19,10 +19,24 @@ TAMANHO_DETALHE = 300
 # texto com "$" seguido de "(" (ex.: "R$ (17)"; parece "$(" de shell). O
 # travessão quebra o padrão sem mudar o sentido: "R$ (17)" -> "R$ – (17)".
 _PADRAO_BARRADO = re.compile(r"\$\s*([({])")
+# Sonda 11 (18/11): o CallMeBot APAGA o apóstrofo e as aspas retos ("Nvidia's"
+# chegou "Nvidias"), mas mantém os tipográficos. Trocamos antes de enviar.
+_ASPAS_EM_PAR = re.compile(r'"([^"\n]*)"')
+# Links ficam intactos: trocar um caractere dentro da URL quebraria o link.
+_LINK = re.compile(r"(https?://\S+)")
+
+
+def _proteger_trecho(trecho: str) -> str:
+    trecho = _PADRAO_BARRADO.sub(r"$ – \1", trecho)
+    trecho = trecho.replace("'", "’")
+    trecho = _ASPAS_EM_PAR.sub(r"“\1”", trecho)
+    return trecho.replace('"', "”")  # aspa sozinha (ex.: 5" de polegada)
 
 
 def proteger_padroes_barrados(texto: str) -> str:
-    return _PADRAO_BARRADO.sub(r"$ – \1", texto)
+    """Só o WhatsApp precisa disto: Telegram e e-mail recebem o texto original."""
+    partes = _LINK.split(texto)  # índices ímpares = links
+    return "".join(p if k % 2 else _proteger_trecho(p) for k, p in enumerate(partes))
 
 
 class CanalCallMeBot:

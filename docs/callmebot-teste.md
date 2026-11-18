@@ -156,3 +156,21 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
   - o canal do WhatsApp neutraliza `$ (` e `${`;
   - um 403 pula só a parte barrada;
   - o WhatsApp volta a receber a edição completa.
+
+## Edição de 18/11/2026 às 10:28: edição completa inteira no WhatsApp (D-036)
+**Fatos** (log + horários informados pelo dono):
+- Primeiro, 1 sonda com o texto protegido (`R$ – (17)`), aceita às 10:28:09.
+- Depois, a edição completa com 8 partes de até 700 caracteres e 30 s entre elas. **As 8 foram aceitas** das 10:28:33 às 10:32:29, sem nenhum 403. O Telegram e o e-mail não foram acionados, e o envio levou 250 s.
+- **Chegada:** 6 mensagens no WhatsApp, das 10:28 às 10:33. O CallMeBot juntou algumas mensagens da fila, separadas por uma linha `*____*` (a sonda com a 1/8, a 5/8 com a 6/8 e a 7/8 com a 8/8). Nada se perdeu, e a numeração `(n/8)` mantém a ordem.
+- A linha do dólar chegou como `Dólar comercial (venda): R$ 5,79 (17/11/2026)`.
+
+## Sonda 11 (18/11/2026): apóstrofo e aspas
+- **Defeito observado na edição das 10:28:** dois títulos chegaram como "Nvidias revenue…" e "Googles AI answers…". A coleta mostrou que a fonte e o nosso código mantêm o apóstrofo (`Nvidia's`, `Google's`).
+
+| Parte | Enviado | Chegou |
+|---|---|---|
+| A | `Nvidia's` (apóstrofo reto) | `Nvidias` |
+| B | `Nvidia’s` (apóstrofo tipográfico) | `Nvidia’s` |
+| C | `"x"` (aspas retas) | `x` |
+
+- **Conclusão:** o CallMeBot **apaga** `'` e `"` retos, sem recusar a mensagem, e mantém os tipográficos. O canal do WhatsApp passa a trocar `'` por `’` e `"x"` por `“x”`. Os links não mudam, e Telegram e e-mail recebem o texto original.

@@ -220,3 +220,42 @@ def test_callmebot_envia_o_texto_protegido():
 
     _callmebot(handler).enviar("Dólar: 5,79 R$ (17/11)")
     assert capturado["texto"] == "Dólar: 5,79 R$ – (17/11)"
+
+
+# --- D-036 (sonda 11, 18/11): o CallMeBot apaga ' e " retos, mas mantém ’ -----------
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("Nvidia's revenue", "Nvidia’s revenue"),
+        ("Google's AI answers", "Google’s AI answers"),
+        ('ele disse "sim" e saiu', "ele disse “sim” e saiu"),
+        ('"a" e "b"', "“a” e “b”"),
+        ('polegada 5"', "polegada 5”"),
+    ],
+)
+def test_protecao_troca_apostrofo_e_aspas_retos_por_tipograficos(texto, esperado):
+    from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
+
+    assert proteger_padroes_barrados(texto) == esperado
+
+
+def test_protecao_nao_mexe_nos_links():
+    from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
+
+    texto = "• *Nvidia's lucro*\nhttps://x.example/a'b?q=\"c\"&v=$(1)\nfim"
+    assert proteger_padroes_barrados(texto) == (
+        '• *Nvidia’s lucro*\nhttps://x.example/a\'b?q="c"&v=$(1)\nfim'
+    )
+
+
+def test_callmebot_envia_apostrofo_tipografico():
+    capturado = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        capturado["texto"] = request.url.params["text"]
+        return httpx.Response(200, text="Message queued")
+
+    _callmebot(handler).enviar("Nvidia's")
+    assert capturado["texto"] == "Nvidia’s"
