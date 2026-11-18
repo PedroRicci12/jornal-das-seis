@@ -112,3 +112,47 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
 - Em 5 edições reais, o CallMeBot recusou com 403 depois de **4 a 7 mensagens**, com qualquer intervalo de 10 s a 10 min. Nenhuma edição com mais de 4 partes chegou inteira.
 - Hipótese (não confirmada): uma regra de bloqueio no servidor web, antes da aplicação do CallMeBot. Por isso o 403 não diz o motivo.
 - **Decisão (D-035):** o WhatsApp recebe uma edição compacta de até 3 partes, abaixo do menor número observado (4), e o Telegram recebe sempre a edição completa.
+
+## Edição de 17/11/2026: compacta (D-035), 2 aceitas
+**Fatos** (log + diagnóstico + horários informados pelo dono):
+- A compacta tinha 3 partes, com 30 s entre elas. As partes 1/3 e 2/3 foram aceitas às 09:18:58 e às 09:19:30 e chegaram às 09:19.
+- A parte 3/3 levou HTTP 403 às 09:20:01 e nos 2 reenvios. O corpo era a mesma página genérica do Apache.
+- A edição completa chegou pelo Telegram às 09:24, em 2 mensagens com aviso. O estado foi gravado.
+- Hipótese da época: uma cota de ~9 mensagens em 24 h. Ela caiu no dia seguinte.
+
+## Edição de 18/11/2026: 1 aceita, e as sondas acham a causa
+**Fatos da edição:**
+- Começou às 09:30, mais de 24 h depois da última mensagem aceita.
+- A 1/3 foi aceita às 09:30:20 e chegou às 09:32.
+- A 2/3 levou 403 às 09:30:51 e nos 2 reenvios.
+- No Telegram, a 1/2 chegou às 09:34, e a 2/2 falhou por erro de rede (`ReadError`). A edição completa chegou por e-mail às 09:34.
+
+**Sondas** (mensagens curtas enviadas uma a uma às 09:44 e 09:45, logo depois da edição):
+- A parte 2/3 foi remontada sem rede a partir do conteúdo recebido. A 1/3 remontada saiu idêntica à que chegou, então a 2/3 remontada é a mesma que foi recusada.
+
+| Sonda | Conteúdo | Resultado |
+|---|---|---|
+| 1 | Texto simples (controle) | aceita |
+| 2 | `Selic meta: 13,75 % a.a. (18/11/2026)` | aceita |
+| 3 | Bloco inteiro dos indicadores | **403** |
+| 4 | O resto da parte 2/3 (Estado de SP + Cidades) | aceita |
+| 5 | `Dólar comercial (venda): 5,79 R$ (17/11/2026)` | **403** |
+| 6 | A mesma linha com "reais" no lugar de "R$" | aceita |
+| 7 | `R$ 5,79` | aceita |
+| 8 | `R$ (17)` | **403** |
+| 9 | `Dólar comercial (venda): R$ 5,79 (17/11/2026)` | aceita |
+
+## Conclusão definitiva sobre o 403 (18/11/2026)
+- **Causa:** o servidor do CallMeBot recusa com 403 qualquer texto com `R$ (`, ou seja, `$` seguido de `(`. Esse trecho estava na linha do dólar dos indicadores, presente em **toda** edição.
+- A página genérica do Apache é o padrão de um filtro de segurança no servidor. A explicação mais provável é que `$ (` se parece com `$(`, que executa um comando no shell. O filtro em si não aparece; o que se vê é só o efeito.
+- **Isso explica todos os dados de 12 a 18/11:**
+  - o 403 caía na parte que trazia a Economia: da 5ª à 8ª parte na edição completa, a 3/3 e a 2/3 na compacta;
+  - o reenvio nunca funcionou, porque repetia o mesmo texto;
+  - uma mensagem diferente passava logo depois de um 403 (13/11 e as sondas de 18/11).
+- **Hipóteses que caíram:** limite de taxa, fila cheia, castigo crescente e cota de 24 h.
+- **Lição:** um erro sem motivo pede um experimento que isole a variável (bissecção do conteúdo), não mais suposições sobre o tempo. O sinal estava nos dados desde 13/11: um texto diferente passava na hora, e o mesmo texto nunca passava.
+- **Decisão (D-036):**
+  - o dólar sai como `R$ 5,79`;
+  - o canal do WhatsApp neutraliza `$ (` e `${`;
+  - um 403 pula só a parte barrada;
+  - o WhatsApp volta a receber a edição completa.

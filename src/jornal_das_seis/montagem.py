@@ -7,7 +7,6 @@ sozinhos no fim de uma mensagem. Formatação do WhatsApp: *negrito*, _itálico_
 
 import html
 import re
-from collections import Counter
 from dataclasses import dataclass
 from datetime import date
 from difflib import SequenceMatcher
@@ -81,12 +80,17 @@ def linha_partida(p: Partida) -> str:
 
 
 MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"]
+# Moeda vem antes do valor ("R$ 5,79"). D-036: "5,79 R$ (17/11)" levava HTTP 403
+# no CallMeBot, porque "R$ (" cai no filtro de segurança do servidor dele.
+PREFIXOS = {"R$"}
 
 
 def linha_indicador(ind: Indicador) -> str:
     valor = f"{ind.valor:.2f}".replace(".", ",")
     ref = ind.data_referencia
     quando = f"{MESES[ref.month - 1]}/{ref.year}" if ind.mensal else f"{ref:%d/%m/%Y}"
+    if ind.unidade in PREFIXOS:
+        return f"{ind.nome}: {ind.unidade} {valor} ({quando})"
     return f"{ind.nome}: {valor} {ind.unidade} ({quando})"
 
 
@@ -208,57 +212,3 @@ def dividir_mensagens(blocos: list[Bloco], limite: int = LIMITE_MENSAGEM) -> lis
     mensagens = _empacotar([p for u in unidades for p in _caber(u, capacidade)], capacidade)
     total = len(mensagens)
     return [f"({n}/{total}) {m}" for n, m in enumerate(mensagens, start=1)]
-
-
-# --- D-035: edição compacta do WhatsApp -----------------------------------------
-# O CallMeBot recusou (HTTP 403) a 5ª a 8ª mensagem em todas as edições reais de
-# 12 a 16/11, com qualquer intervalo. A edição do WhatsApp cabe em 3 partes; a
-# completa vai sempre pelo Telegram.
-MAX_PARTES_WHATSAPP = 3
-
-
-def rodape_omitidos(omitidos: list[Item]) -> str | None:
-    """Quantas notícias de cada seção ficaram só no Telegram (nunca o título)."""
-    if not omitidos:
-        return None
-    contagem = Counter(i.secao for i in omitidos)
-    partes = [f"+{contagem[s]} em {NOMES_SECOES[s]}" for s in Secao if contagem[s]]
-    return f"📲 _No Telegram: {', '.join(partes)} (edição completa com resumos)_"
-
-
-def compactar(
-    hoje: date,
-    itens: list[Item],
-    indicadores: list[Indicador],
-    partidas: list[Partida],
-    falhas: list[str],
-    limite: int = LIMITE_MENSAGEM,
-    max_partes: int = MAX_PARTES_WHATSAPP,
-) -> tuple[list[Bloco], list[Item]]:
-    """Versão do WhatsApp: título + link, notícias em rodízio por seção (a 1ª de
-    cada seção, depois a 2ª...), enquanto couber em `max_partes`. Indicadores e
-    futebol ficam sempre; o rodapé diz o que ficou só no Telegram."""
-
-    def montar(ids: set[str]) -> list[Bloco]:
-        escolhidos = [i for i in itens if i.id in ids]
-        # sem resumos: _bloco_item cai na versão curta (título + link)
-        blocos = montar_blocos(hoje, escolhidos, {}, indicadores, partidas, falhas)
-        rodape = rodape_omitidos([i for i in itens if i.id not in ids])
-        return blocos + [Bloco(rodape)] if rodape else blocos
-
-    por_secao = [[i for i in itens if i.secao == secao] for secao in Secao]
-    incluidos: set[str] = set()
-    for posicao in range(max((len(f) for f in por_secao), default=0)):
-        rodada = [fila[posicao] for fila in por_secao if posicao < len(fila)]
-        coube_toda = True
-        for item in rodada:
-            tentativa = incluidos | {item.id}
-            if len(dividir_mensagens(montar(tentativa), limite)) <= max_partes:
-                incluidos = tentativa
-            else:
-                coube_toda = False
-        # Se alguma notícia desta rodada não coube, para aqui: nenhuma seção
-        # ganha a próxima notícia enquanto outra ficou sem a desta rodada.
-        if not coube_toda:
-            break
-    return montar(incluidos), [i for i in itens if i.id in incluidos]

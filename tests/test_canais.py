@@ -181,3 +181,42 @@ def test_resposta_de_erro_mostrada_no_teste_sai_redigida():
     )
     texto = _detalhe_redigido(erro, config)
     assert TELEFONE not in texto and APIKEY not in texto and "blocked" in texto
+
+
+# --- D-036: o filtro do CallMeBot barra "$ (" com HTTP 403 (sondas de 18/11) -------
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("Dólar: 5,79 R$ (17/11/2026)", "Dólar: 5,79 R$ – (17/11/2026)"),
+        ("R$ (17)", "R$ – (17)"),
+        ("custa US$(3)", "custa US$ – (3)"),
+        ("variável ${x}", "variável $ – {x}"),
+    ],
+)
+def test_protecao_neutraliza_cifrao_seguido_de_parentese_ou_chave(texto, esperado):
+    from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
+
+    assert proteger_padroes_barrados(texto) == esperado
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["Dólar: R$ 5,79 (17/11/2026)", "US$ 17,58 bilhões", "texto (comum) sem cifrão", "R$ 5"],
+)
+def test_protecao_nao_mexe_no_texto_normal(texto):
+    from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
+
+    assert proteger_padroes_barrados(texto) == texto
+
+
+def test_callmebot_envia_o_texto_protegido():
+    capturado = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        capturado["texto"] = request.url.params["text"]
+        return httpx.Response(200, text="Message queued")
+
+    _callmebot(handler).enviar("Dólar: 5,79 R$ (17/11)")
+    assert capturado["texto"] == "Dólar: 5,79 R$ – (17/11)"

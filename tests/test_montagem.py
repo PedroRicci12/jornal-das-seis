@@ -238,3 +238,31 @@ def test_resumo_que_acrescenta_informacao_fica():
     )
     bloco = montar_blocos(HOJE, [item], {"id1": util}, [], [], [])[-1]
     assert "24 projetos" in bloco.texto
+
+
+# --- D-036: "R$ (" leva HTTP 403 no CallMeBot (sondas de 18/11) ---------------------
+
+
+def _dolar():
+    return Indicador(
+        nome="Dólar comercial (venda)",
+        valor=5.79,
+        unidade="R$",
+        data_referencia=date(2026, 11, 17),
+        fonte="BCB",
+        link="https://api.bcb.gov.br/z",
+    )
+
+
+def test_dolar_sai_com_o_simbolo_antes_do_valor():
+    from jornal_das_seis.montagem import linha_indicador
+
+    assert linha_indicador(_dolar()) == "Dólar comercial (venda): R$ 5,79 (17/11/2026)"
+
+
+def test_nenhuma_mensagem_do_whatsapp_tem_cifrao_seguido_de_parentese():
+    import re
+
+    blocos = montar_blocos(HOJE, [_item(1)], {}, [_dolar()], [], [])
+    for mensagem in dividir_mensagens(blocos, 700):
+        assert not re.search(r"\$\s*[({]", mensagem)

@@ -84,7 +84,7 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - WhatsApp → Telegram → e-mail (Gmail SMTP). Na primeira falha, a edição inteira vai para o próximo canal, com um aviso.
   - Cada canal recebe a edição redividida no próprio limite (700, 4.096, uma mensagem). No Telegram, a formatação vira HTML.
   - O estado só é gravado depois de uma entrega completa; `enviar` só envia com `--confirmar`.
-  - Primeira edição real: o WhatsApp recusou a 8ª mensagem (HTTP 403, provável limite de taxa), e a edição inteira chegou pelo Telegram com o aviso. O intervalo passou de 10 para 30 s, e um novo 403 mostrou que o bloqueio é curto: agora a entrega espera 2 min e reenvia a mesma parte antes de cair na reserva. A semana de testes mediu o limite de tamanho: 768 caracteres, cortados mesmo com HTTP 200.
+  - Primeira edição real: o WhatsApp recusou a 8ª mensagem (HTTP 403, provável limite de taxa), e a edição inteira chegou pelo Telegram com o aviso. O intervalo passou de 10 para 30 s, e um novo 403 mostrou que o bloqueio é curto: em 18/11, sondas mostraram que o 403 era o texto `R$ (` da linha do dólar, barrado pelo filtro de segurança do CallMeBot, e não um limite de taxa. O dólar passou a sair como `R$ 5,79`, o canal neutraliza `$ (`, e uma parte recusada é pulada sem derrubar o resto da edição (D-036). A semana de testes mediu o limite de tamanho: 768 caracteres, cortados mesmo com HTTP 200.
 - [ ] Etapa 8: workflow agendado e 14 dias de medição de entrega
 - [ ] Etapa 9: documentação final
 

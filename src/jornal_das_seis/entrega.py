@@ -1,14 +1,17 @@
-"""Entrega com reserva automática: WhatsApp → Telegram → e-mail (D-029 a D-032).
+"""Entrega com reserva automática: WhatsApp → Telegram → e-mail (D-029 a D-032, D-036).
 
 - Cada canal redivide a MESMA edição (blocos) no próprio limite: 700 no
   WhatsApp, 4.096 no Telegram, uma mensagem só no e-mail.
-- D-035: o WhatsApp recebe a edição COMPACTA (até 3 partes) e o Telegram
-  recebe SEMPRE a completa; o e-mail, só se o Telegram falhar.
-- Falhou qualquer parte? A edição INTEIRA vai pelo próximo canal, com um
-  aviso no topo dizendo o que falhou (D-029).
-- Intervalo entre mensagens: 30 s no WhatsApp (provisório, ajustável por
-  `intervalos`) e 1 s no Telegram (D-031). `esperar` é injetável para os testes não dormirem.
-- Se todos falharem: ErroEntrega. O estado NÃO é gravado (isso é do chamador).
+- D-036: HTTP 403 no WhatsApp quer dizer conteúdo barrado pelo filtro do
+  CallMeBot (sondas de 18/11). Reenviar o mesmo texto não adianta: a parte é
+  PULADA, as seguintes seguem, e a edição inteira vai pelo próximo canal com
+  um aviso dizendo qual parte faltou.
+- Qualquer outra falha (rede, outro status) interrompe o canal e a edição
+  INTEIRA vai pelo próximo, com aviso (D-029). O Telegram tenta mais uma vez
+  em erro de rede antes de desistir.
+- Intervalo entre mensagens: 30 s no WhatsApp (ajustável por `intervalos`) e
+  1 s no Telegram (D-031). `esperar` é injetável para os testes não dormirem.
+- Se nada chegar: ErroEntrega. O estado NÃO é gravado (isso é do chamador).
 - Motivos guardados só como texto de ErroDeEnvio, que nunca contém URL,
   telefone, chave ou e-mail.
 """
@@ -27,17 +30,27 @@ from jornal_das_seis.montagem import Bloco, dividir_mensagens, para_html
 
 log = logging.getLogger("jornal_das_seis.entrega")
 
-# D-031 revisada em 12/11: 10 s levou HTTP 403 na 8ª mensagem da 1ª edição real.
+# D-031 revisada em 12/11. Com a causa do 403 achada (D-036), o intervalo não é
+# mais a defesa contra bloqueio; ficou 30 s por prudência.
 INTERVALOS = {"whatsapp": 30.0, "telegram": 1.0}
-# Decisão de 13/11: no 403 (bloqueio curto do CallMeBot), espera 2 min e
-# reenvia a mesma parte até 2 vezes antes de cair na reserva.
-REENVIO = {"whatsapp": (120.0, 2)}
-STATUS_BLOQUEIO = {403, 429}
+# D-036: canais em que um status de "conteúdo barrado" pula só aquela parte.
+PULAR_RECUSADAS = {"whatsapp"}
+STATUS_CONTEUDO = {403}
+# Erro de rede (sem status HTTP): (espera, novas tentativas). Em 18/11 o
+# Telegram deu ReadError numa parte e a edição foi parar no e-mail.
+REENVIO_REDE = {"telegram": (5.0, 1)}
 NOMES = {"whatsapp": "WhatsApp", "telegram": "Telegram", "email": "E-mail"}
 QUEBRA = chr(10)
 
-# (canal, parte "5/6", erro) -> chamado a cada recusa, para diagnóstico (15/11)
-AoRecusar = Callable[[str, str, ErroDeEnvio], None]
+# (canal, parte "5/6", erro, texto recusado) -> chamado a cada recusa, para o
+# diagnóstico local. O texto pode ter notícia das cidades: nunca vai para log.
+AoRecusar = Callable[[str, str, ErroDeEnvio, str], None]
+
+
+def _lista(numeros: Sequence[int]) -> str:
+    if len(numeros) == 1:
+        return str(numeros[0])
+    return ", ".join(map(str, numeros[:-1])) + f" e {numeros[-1]}"
 
 
 @dataclass(frozen=True)
@@ -47,13 +60,29 @@ class Tentativa:
     partes_enviadas: int = 0
     total_partes: int = 0
     motivo: str | None = None
+    parte_falha: int | None = None  # parte que interrompeu o canal
+    recusadas: tuple[int, ...] = ()  # partes puladas por conteúdo barrado (D-036)
 
     def descricao(self) -> str:
         nome = NOMES.get(self.canal, self.canal)
         if self.motivo == "não configurado":
             return f"{nome} não configurado"
-        parte = self.partes_enviadas + 1
-        return f"{nome} falhou na parte {parte}/{self.total_partes} ({self.motivo})"
+        textos = []
+        if self.recusadas:
+            if len(self.recusadas) == 1:
+                partes = f"a parte {self.recusadas[0]}/{self.total_partes}"
+            else:
+                partes = f"as partes {_lista(self.recusadas)} de {self.total_partes}"
+            textos.append(f"{nome} recusou {partes} ({self.motivo_recusa})")
+        if self.parte_falha is not None:
+            textos.append(
+                f"{nome} falhou na parte {self.parte_falha}/{self.total_partes} ({self.motivo})"
+            )
+        return "; ".join(textos)
+
+    @property
+    def motivo_recusa(self) -> str:
+        return f"{self.canal}: HTTP {sorted(STATUS_CONTEUDO)[0]}"
 
 
 @dataclass
@@ -61,6 +90,8 @@ class ResultadoEntrega:
     canal: str
     partes: int
     tentativas: list[Tentativa] = field(default_factory=list)
+    # D-036: só o WhatsApp chegou, sem as partes recusadas (as reservas falharam)
+    parcial: bool = False
 
 
 class ErroEntrega(Exception):
@@ -86,27 +117,21 @@ def _enviar_com_reenvio(
     parte: str,
     ao_recusar: AoRecusar | None = None,
 ) -> None:
-    """Bloqueio curto do canal (403/429) -> espera e reenvia a MESMA parte.
-
-    Observado em 12 e 13/11: o CallMeBot recusa com 403 depois de algumas
-    mensagens seguidas e volta a aceitar ~1,5 min depois (em 14/11, o bloqueio
-    passou de 4 min). Outros erros (ou o bloqueio que persiste) sobem para a
-    entrega cair no próximo canal. O log traz só canal, status e contagens.
-    """
-    espera, reenvios = REENVIO.get(canal.nome, (0.0, 0))
+    """Envia uma parte. Só erro de REDE (sem status HTTP) é reenviado, e só nos
+    canais de REENVIO_REDE. O log traz só canal, parte e contagens."""
+    espera, reenvios = REENVIO_REDE.get(canal.nome, (0.0, 0))
     for tentativa in range(reenvios + 1):
         try:
             canal.enviar(mensagem)
             return
         except ErroDeEnvio as erro:
             if ao_recusar is not None:
-                ao_recusar(canal.nome, parte, erro)
-            if erro.status not in STATUS_BLOQUEIO or tentativa == reenvios:
+                ao_recusar(canal.nome, parte, erro, mensagem)
+            if erro.status is not None or tentativa == reenvios:
                 raise
             log.warning(
-                "%s: HTTP %s na parte %s; nova tentativa %d/%d em %.0f s",
+                "%s: falha de rede na parte %s; nova tentativa %d/%d em %.0f s",
                 canal.nome,
-                erro.status,
                 parte,
                 tentativa + 1,
                 reenvios,
@@ -122,18 +147,16 @@ def entregar(
     esperar: Callable[[float], None] = time.sleep,
     intervalos: Mapping[str, float] | None = None,
     ao_recusar: AoRecusar | None = None,
-    falhas_anteriores: Sequence[Tentativa] = (),
 ) -> ResultadoEntrega:
     """Tenta cada canal na ordem; `None` = canal não configurado (nome em `nomes`).
 
-    `intervalos` sobrepõe INTERVALOS só para os canais informados (ex.: o
-    teste de 14/11 com 5 min entre as partes do WhatsApp). `ao_recusar` recebe
-    cada recusa (com o corpo em `erro.detalhe`, ainda NÃO redigido).
-    `falhas_anteriores` entram no aviso do primeiro canal (D-035: a falha da
-    compacta no WhatsApp aparece no topo da completa no Telegram).
+    `intervalos` sobrepõe INTERVALOS só para os canais informados. `ao_recusar`
+    recebe cada recusa (com o corpo em `erro.detalhe`, ainda NÃO redigido, e o
+    texto recusado).
     """
     intervalo_por_canal = {**INTERVALOS, **(intervalos or {})}
-    tentativas: list[Tentativa] = list(falhas_anteriores)
+    tentativas: list[Tentativa] = []
+    parcial: ResultadoEntrega | None = None
     for posicao, canal in enumerate(canais):
         if canal is None:
             nome = nomes[posicao] if nomes else f"canal {posicao + 1}"
@@ -145,70 +168,54 @@ def entregar(
             falhas = "; ".join(t.descricao() for t in tentativas)
             aviso = [Bloco(f"⚠️ {falhas}. Edição completa abaixo.")]
         mensagens = _mensagens(aviso + list(blocos), canal)
+        total = len(mensagens)
 
         enviadas = 0
-        try:
-            for mensagem in mensagens:
-                if enviadas:
-                    esperar(intervalo_por_canal.get(canal.nome, 1.0))
-                parte = f"{enviadas + 1}/{len(mensagens)}"
+        recusadas: list[int] = []
+        falha: tuple[int, str] | None = None
+        for numero, mensagem in enumerate(mensagens, start=1):
+            if numero > 1:
+                esperar(intervalo_por_canal.get(canal.nome, 1.0))
+            parte = f"{numero}/{total}"
+            try:
                 _enviar_com_reenvio(canal, mensagem, esperar, parte, ao_recusar)
-                enviadas += 1
-                log.info("%s: parte %s aceita", canal.nome, parte)
-        except ErroDeEnvio as erro:
-            tentativas.append(
-                Tentativa(canal.nome, False, enviadas, len(mensagens), motivo=str(erro))
+            except ErroDeEnvio as erro:
+                if canal.nome in PULAR_RECUSADAS and erro.status in STATUS_CONTEUDO:
+                    recusadas.append(numero)
+                    log.warning(
+                        "%s: HTTP %s na parte %s; parte pulada (conteúdo barrado)",
+                        canal.nome,
+                        erro.status,
+                        parte,
+                    )
+                    continue
+                falha = (numero, str(erro))
+                break
+            enviadas += 1
+            log.info("%s: parte %s aceita", canal.nome, parte)
+
+        if falha is None and not recusadas:
+            tentativas.append(Tentativa(canal.nome, True, enviadas, total))
+            return ResultadoEntrega(canal=canal.nome, partes=enviadas, tentativas=tentativas)
+
+        tentativas.append(
+            Tentativa(
+                canal.nome,
+                False,
+                enviadas,
+                total,
+                motivo=falha[1] if falha else None,
+                parte_falha=falha[0] if falha else None,
+                recusadas=tuple(recusadas),
             )
-            continue
-        tentativas.append(Tentativa(canal.nome, True, enviadas, len(mensagens)))
-        return ResultadoEntrega(canal=canal.nome, partes=enviadas, tentativas=tentativas)
-    raise ErroEntrega(tentativas)
-
-
-@dataclass
-class ResultadoEdicao:
-    """D-035: a compacta (WhatsApp) e a completa (Telegram ou e-mail) são duas entregas."""
-
-    compacta: ResultadoEntrega | None
-    completa: ResultadoEntrega | None
-    falhas: list[Tentativa] = field(default_factory=list)
-
-
-def entregar_edicao(
-    edicao: Edicao,
-    canais: Sequence[Canal | None],
-    nomes: Sequence[str] | None = None,
-    esperar: Callable[[float], None] = time.sleep,
-    intervalos: Mapping[str, float] | None = None,
-    ao_recusar: AoRecusar | None = None,
-) -> ResultadoEdicao:
-    """O 1º canal, se for o WhatsApp, recebe a compacta; os demais, em ordem de
-    reserva, a completa (com aviso se o WhatsApp falhou). ErroEntrega só se nada
-    chegou a lugar nenhum."""
-    nomes = (
-        list(nomes) if nomes else [c.nome if c else f"canal {k + 1}" for k, c in enumerate(canais)]
-    )
-    opcoes = {"esperar": esperar, "intervalos": intervalos, "ao_recusar": ao_recusar}
-    falhas: list[Tentativa] = []
-    compacta = None
-    reservas, nomes_reservas = list(canais), nomes
-    if nomes and nomes[0] == "whatsapp":
-        reservas, nomes_reservas = list(canais[1:]), nomes[1:]
-        blocos = edicao.blocos_whatsapp or edicao.blocos
-        try:
-            compacta = entregar(blocos, canais[:1], nomes=["whatsapp"], **opcoes)
-        except ErroEntrega as erro:
-            falhas.extend(erro.tentativas)
-
-    try:
-        completa = entregar(
-            edicao.blocos, reservas, nomes=nomes_reservas, falhas_anteriores=falhas, **opcoes
         )
-    except ErroEntrega as erro:
-        if compacta is None:
-            raise
-        return ResultadoEdicao(compacta, None, [t for t in erro.tentativas if not t.ok])
-    return ResultadoEdicao(compacta, completa, [t for t in completa.tentativas if not t.ok])
+        if enviadas and parcial is None:
+            parcial = ResultadoEntrega(canal=canal.nome, partes=enviadas, parcial=True)
+
+    if parcial is not None:  # nenhuma reserva chegou, mas parte da edição sim
+        parcial.tentativas = tentativas
+        return parcial
+    raise ErroEntrega(tentativas)
 
 
 def entregar_e_registrar(
@@ -220,24 +227,22 @@ def entregar_e_registrar(
     esperar: Callable[[float], None] = time.sleep,
     intervalos: Mapping[str, float] | None = None,
     ao_recusar: AoRecusar | None = None,
-) -> ResultadoEdicao:
-    """Entrega (D-035) e registra no estado o que chegou (com poda de 30 dias):
-    todos os itens se a completa chegou; só os da compacta se só ela chegou.
-    Com ErroEntrega, o estado não muda e as notícias voltam amanhã (D-021)."""
-    resultado = entregar_edicao(
-        edicao,
+) -> ResultadoEntrega:
+    """Entrega e registra no estado todos os itens da edição (com poda de 30 dias).
+
+    D-036: mesmo quando só o WhatsApp chegou, com partes puladas, tudo é
+    registrado: o texto barrado seria barrado de novo amanhã. Com ErroEntrega,
+    o estado não muda e as notícias voltam amanhã (D-021)."""
+    resultado = entregar(
+        edicao.blocos,
         canais,
         nomes=nomes,
         esperar=esperar,
         intervalos=intervalos,
         ao_recusar=ao_recusar,
     )
-    if resultado.completa is not None or not edicao.blocos_whatsapp:
-        registrados = edicao.itens
-    else:
-        registrados = edicao.itens_whatsapp
     estado = Estado.carregar(caminho_estado)
-    estado.registrar(registrados, hoje)
+    estado.registrar(edicao.itens, hoje)
     estado.podar(hoje)
     estado.salvar(caminho_estado)
     return resultado
