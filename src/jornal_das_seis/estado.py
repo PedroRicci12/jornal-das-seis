@@ -25,6 +25,9 @@ class ErroEstado(Exception):
 class Estado(BaseModel):
     links: dict[str, date] = {}  # id do item (hash do link canônico) -> data do envio
     titulos: dict[str, date] = {}  # hash do título normalizado -> data do envio
+    # D-037: data (Brasília) da última edição entregue. A execução de reserva
+    # do workflow (05:45) usa isto para não mandar a mesma edição duas vezes.
+    ultima_edicao: date | None = None
 
     @classmethod
     def carregar(cls, caminho: Path) -> Estado:
@@ -36,6 +39,9 @@ class Estado(BaseModel):
             raise ErroEstado(
                 f"estado corrompido em {caminho.name}: {type(erro).__name__}"
             ) from None
+
+    def ja_saiu_hoje(self, hoje: date) -> bool:
+        return self.ultima_edicao == hoje
 
     def ja_enviado(self, item: Item) -> bool:
         return item.id in self.links or hash_titulo(item.titulo) in self.titulos

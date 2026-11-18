@@ -87,6 +87,18 @@ def gravador_de_diagnostico(
     return gravar
 
 
+def atraso_de_inicio(agendado_para: str, agora: datetime) -> str:
+    """Medição do cron (D-037): quanto o Actions atrasou em relação ao agendado.
+
+    Conta a partir do início do Python, então inclui a preparação do job (~1 min).
+    """
+    local = agora.astimezone(FUSO)
+    hora, minuto = (int(x) for x in agendado_para.split(":"))
+    agendado = local.replace(hour=hora, minute=minuto, second=0, microsecond=0)
+    minutos = int((local - agendado).total_seconds() // 60)
+    return f"atraso de início: {minutos} min (agendado {agendado_para}, início {local:%H:%M})"
+
+
 def estimativa_de_duracao(mensagens: int, intervalo: float) -> str:
     """Tempo só das esperas entre as partes (sem reenvios), arredondado em minutos."""
     return f"~{round(max(mensagens - 1, 0) * intervalo / 60)} min"
@@ -100,18 +112,35 @@ def enviar(
     limite: int = LIMITE_MENSAGEM,
     intervalo_whatsapp: int | None = None,
     diagnostico: Path | None = None,
+    uma_por_dia: bool = False,
+    publico: bool = False,
+    agendado_para: str | None = None,
+    relogio: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> int:
+    """`uma_por_dia`, `publico` e `agendado_para` são do workflow agendado (D-037)."""
     config = Config()
     intervalos = {"whatsapp": float(intervalo_whatsapp)} if intervalo_whatsapp else {}
     fontes = carregar_todas_fontes(arquivo_fontes)
     # Redator: segredos do .env + nomes e endereços das cidades (D-019)
     configurar_logs(config.segredos() + textos_privados(fontes))
     inicio = time.monotonic()
-    agora = datetime.now(UTC)
+    agora = relogio()
     hoje = agora.astimezone(FUSO).date()
+    if agendado_para:
+        log.info(atraso_de_inicio(agendado_para, agora))
+    if uma_por_dia and Estado.carregar(caminho_estado).ja_saiu_hoje(hoje):
+        # Execução de reserva (05:45) depois de uma entrega bem-sucedida: nada a fazer.
+        log.info("edição de hoje já entregue (%s); nada a fazer", f"{hoje:%d/%m/%Y}")
+        return 0
 
     with httpx.Client() as cliente:
         coleta = coletar_todas(fontes, cliente, agora, token_futebol=config.football_data_token)
+        if coleta.falhas:
+            # O texto da edição traz o nome real (é só do dono); o log, que é
+            # público no Actions, só o rótulo das fontes privadas ("cidade 1").
+            rotulos = {f.nome: f.rotulo_publico for f in fontes} if publico else {}
+            nomes_falhas = [rotulos.get(f.fonte, f.fonte) for f in coleta.falhas]
+            log.warning("fontes com falha: %s", ", ".join(nomes_falhas))
         if config.gemini_api_key:
             resumidor = ResumidorGemini(config.gemini_api_key, cliente)
         else:
@@ -176,5 +205,9 @@ def enviar(
         )
     else:
         log.info("%s: edição em %d mensagens", resultado.canal, resultado.partes)
-    log.info("%.0f s no total", time.monotonic() - inicio)
+    log.info(
+        "entregue às %s (Brasília); %.0f s no total",
+        f"{relogio().astimezone(FUSO):%H:%M}",
+        time.monotonic() - inicio,
+    )
     return 0

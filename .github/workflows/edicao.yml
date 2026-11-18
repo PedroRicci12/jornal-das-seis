@@ -1,0 +1,113 @@
+name: Edição diária
+
+# D-037: pronta até as 06:00 de Brasília. A documentação do GitHub avisa que o
+# cron "pode atrasar" em horários de carga (sem dizer quanto) e que execuções
+# podem ser descartadas: por isso começa às 05:15 e tem uma reserva às 05:45,
+# que só envia se a edição do dia ainda não saiu (--uma-por-dia).
+on:
+  schedule:
+    - cron: "15 5 * * *"
+      timezone: "America/Sao_Paulo"
+    - cron: "45 5 * * *"
+      timezone: "America/Sao_Paulo"
+  workflow_dispatch:
+
+# Escrita só para gravar o estado na branch `estado` (D-021).
+permissions:
+  contents: write
+
+# Uma execução por vez, sem cancelar a outra: se a das 05:15 atrasar até a
+# das 05:45, a reserva espera e depois vê a edição já registrada.
+concurrency:
+  group: edicao
+  cancel-in-progress: false
+
+jobs:
+  edicao:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      # Mesmas versões pinadas por SHA do ci.yml (D-007).
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+        with:
+          version: "0.13.7"
+
+      - run: uv sync --locked --no-dev
+
+      # D-019: as cidades vêm de um secret e nunca aparecem no log.
+      - name: Fontes privadas
+        env:
+          FONTES_CIDADES: ${{ secrets.FONTES_CIDADES }}
+        run: |
+          if [ -n "$FONTES_CIDADES" ]; then
+            printf '%s\n' "$FONTES_CIDADES" > fontes/cidades.local.toml
+          fi
+
+      # O token só entra nos comandos git deste passo (persist-credentials: false).
+      - name: Trazer o estado
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p .estado
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          if git -c "http.extraheader=$AUTH" ls-remote --exit-code --heads origin estado > /dev/null; then
+            git -c "http.extraheader=$AUTH" fetch --quiet --depth=1 origin estado
+            git show FETCH_HEAD:enviados.json > .estado/enviados.json
+            echo "estado carregado da branch estado"
+          else
+            echo "branch estado ainda não existe: começando com estado vazio"
+          fi
+
+      - name: Enviar a edição
+        env:
+          CALLMEBOT_PHONE: ${{ secrets.CALLMEBOT_PHONE }}
+          CALLMEBOT_APIKEY: ${{ secrets.CALLMEBOT_APIKEY }}
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          FOOTBALL_DATA_TOKEN: ${{ secrets.FOOTBALL_DATA_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          EMAIL_REMETENTE: ${{ secrets.EMAIL_REMETENTE }}
+          EMAIL_SENHA_APP: ${{ secrets.EMAIL_SENHA_APP }}
+          EMAIL_DESTINO: ${{ secrets.EMAIL_DESTINO }}
+          AGENDADO: ${{ github.event.schedule }}
+        run: |
+          opcoes="--confirmar --uma-por-dia --publico"
+          if [ -n "$AGENDADO" ]; then
+            # "15 5 * * *" -> --agendado-para 05:15 (medição do atraso do cron)
+            set -f  # sem glob: os "*" do cron não viram nomes de arquivo
+            set -- $AGENDADO
+            opcoes="$opcoes --agendado-para $(printf '%02d:%02d' "$2" "$1")"
+          fi
+          uv run --no-dev python -m jornal_das_seis enviar $opcoes
+
+      # Só depois de uma entrega (o passo anterior sai com erro se nada chegou).
+      - name: Gravar o estado
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          [ -f .estado/enviados.json ] || exit 0
+          AUTH="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          URL="https://github.com/${GITHUB_REPOSITORY}.git"
+          DIR="$(mktemp -d)"
+          git init --quiet "$DIR"
+          cd "$DIR"
+          if git -c "http.extraheader=$AUTH" fetch --quiet --depth=1 "$URL" estado 2> /dev/null; then
+            git checkout --quiet -b estado FETCH_HEAD
+          else
+            git checkout --quiet --orphan estado
+          fi
+          cp "$GITHUB_WORKSPACE/.estado/enviados.json" enviados.json
+          git add enviados.json
+          if git diff --cached --quiet; then
+            echo "estado sem mudanças"
+            exit 0
+          fi
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit --quiet -m "chore: update delivery state"
+          git -c "http.extraheader=$AUTH" push --quiet "$URL" estado
+          echo "estado gravado na branch estado"
