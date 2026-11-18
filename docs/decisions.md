@@ -211,6 +211,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Resumo repetido:** se o resumo do LLM é quase igual ao título (normalizado; contido no título ou com similaridade ≥ 0,85), ele é omitido e o item sai só com título e link. Economiza espaço e, portanto, mensagens.
 
 ## D-033 · 403 do CallMeBot: esperar e reenviar antes da reserva (2026-11-13)
+> **Substituída pela D-036 (18/11):** o 403 era conteúdo barrado, e reenviar o mesmo texto não adianta.
 - **Dados reais:**
   - 12/11: 7 mensagens aceitas com 10 s de intervalo, e a 8ª recebeu 403.
   - 13/11: com 30 s de intervalo, 6 aceitas (mais 1 teste minutos antes), e a 7ª recebeu 403.
@@ -229,6 +230,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Fora de propósito:** "Black Friday" sozinho e "despenca X%" sozinho derrubariam notícias legítimas ("Ações da Amazon despencam 10%").
 
 ## D-035 · WhatsApp com edição compacta (até 3 partes) e Telegram sempre com a completa (2026-11-16)
+> **Substituída pela D-036 (18/11):** não havia limite de quantidade, então a compacta foi removida.
 - **Dados:** em 5 edições reais (12 a 16/11), o CallMeBot aceitou 7, 7, 6, 4 e 7 mensagens e depois recusou com HTTP 403, com intervalos de 10 s a 10 min. O corpo do 403 não diz o motivo (página genérica do servidor). Detalhes em `docs/callmebot-teste.md`.
 - **Escolha do dono:**
   - O **WhatsApp** recebe uma **edição compacta**, de no máximo 3 partes de 700 caracteres, abaixo do menor número aceito (4).
@@ -244,3 +246,22 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - nada chegou: nada é registrado.
 - **Trade-off:** o WhatsApp deixa de ter a edição inteira nos dias com muitas notícias. O dono vê ali o que ficou de fora e lê o resto no Telegram.
 - **Gemini:** o log do resumo passa a trazer o motivo da falha (ex.: "cota esgotada (HTTP 429)"). Em 16/11, a falha ficou sem explicação porque o motivo era guardado mas não registrado.
+
+## D-036 · O 403 era o texto "R$ (": edição completa de volta no WhatsApp (2026-11-18)
+- **Dados:** sondas reais de 18/11 (detalhes em `docs/callmebot-teste.md`). `R$ (17)` levou 403, `R$ 5,79 (17/11/2026)` passou, e o resto da edição passou.
+- **Causa:** a linha do dólar (`5,79 R$ (17/11/2026)`) caía no filtro de segurança do servidor do CallMeBot. Não há limite de quantidade de mensagens.
+- **Escolhas do dono:**
+  - **Formato:** o dólar sai como `R$ 5,79 (17/11/2026)`, com a moeda antes do valor.
+  - **Proteção no canal do WhatsApp:** `$` seguido de `(` ou `{` vira `$ – (` (ou `$ – {`), para títulos de notícia com esse padrão. O texto só muda nesse caso.
+  - **403 no WhatsApp = conteúdo barrado:**
+    - não há reenvio;
+    - a parte é **pulada** e as seguintes continuam;
+    - o Telegram recebe a edição completa com o aviso de qual parte faltou;
+    - se todas as partes forem recusadas, a reserva funciona como na D-029.
+  - **Outros erros do WhatsApp** (rede, outro status) param o envio e acionam a reserva, como antes.
+  - **Telegram:** em erro de rede, espera 5 s e tenta mais 1 vez antes de passar para o e-mail.
+  - **O WhatsApp volta a receber a edição completa.** O Telegram volta a ser só reserva (D-029), e a compacta (D-035) foi removida.
+  - **Estado:** registra todos os itens sempre que algo chegou, inclusive quando só o WhatsApp chegou, com partes puladas. O texto barrado seria barrado de novo amanhã.
+  - **Diagnóstico:** `--diagnostico` grava também o texto recusado, redigido e só no arquivo local, para achar o próximo padrão barrado sem novas sondas.
+- **Ordem de reserva:** continua WhatsApp → Telegram → e-mail.
+- **Intervalo:** continua 30 s (D-031). Agora é só prudência, não a defesa contra o 403.

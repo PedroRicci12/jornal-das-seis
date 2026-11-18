@@ -203,15 +203,15 @@ def test_canais_de_entrega_respeitam_configuracao_e_pular_whatsapp():
         assert nomes == ["telegram", "email"] and [c.nome for c in canais] == ["telegram", "email"]
 
 
-# --- 403 do CallMeBot: bloqueio curto -> esperar e tentar de novo (13/11) --------
+# --- D-036: 403 do CallMeBot = conteúdo barrado -> pula a parte e segue (18/11) ----
 
 
 class CanalComBloqueio:
-    """Recusa com 403 nas tentativas listadas (contando todas as chamadas)."""
+    """Recusa as chamadas listadas (contando todas) com o status dado; None = rede."""
 
-    def __init__(self, recusar_chamadas, status=403):
-        self.nome = "whatsapp"
-        self.limite_caracteres = 700
+    def __init__(self, recusar_chamadas, status=403, nome="whatsapp", limite=700):
+        self.nome = nome
+        self.limite_caracteres = limite
         self.recebidas: list[str] = []
         self._recusar = set(recusar_chamadas)
         self._status = status
@@ -220,44 +220,116 @@ class CanalComBloqueio:
     def enviar(self, texto):
         self._chamadas += 1
         if self._chamadas in self._recusar:
-            raise ErroDeEnvio(f"whatsapp: HTTP {self._status}", status=self._status)
+            if self._status is None:
+                raise ErroDeEnvio(f"{self.nome}: falha de rede (ReadError)")
+            raise ErroDeEnvio(
+                f"{self.nome}: HTTP {self._status}", detalhe="corpo", status=self._status
+            )
         self.recebidas.append(texto)
         return ResultadoEnvio(canal=self.nome)
 
 
-def test_403_espera_2_min_e_reenvia_a_mesma_parte():
+def _partes_whatsapp():
+    from jornal_das_seis.montagem import dividir_mensagens
+
+    return dividir_mensagens(_blocos(), 700)
+
+
+def test_403_pula_a_parte_segue_e_o_telegram_recebe_a_completa_com_aviso():
     esperas: list[float] = []
-    whatsapp = CanalComBloqueio(recusar_chamadas=[3])  # a 3ª chamada (parte 3) leva 403
-    _, telegram, _ = _canais()
-    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
+    partes = _partes_whatsapp()
+    whatsapp = CanalComBloqueio(recusar_chamadas=[2])
+    _, telegram, email = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=esperas.append)
 
-    assert resultado.canal == "whatsapp"
-    assert telegram.recebidas == []
-    assert 120 in esperas  # esperou 2 min antes de reenviar
-    assert len(whatsapp.recebidas) == resultado.partes  # nenhuma parte perdida ou repetida
-
-
-def test_403_persistente_desiste_depois_de_2_reenvios_e_cai_no_telegram():
-    esperas: list[float] = []
-    whatsapp = CanalComBloqueio(recusar_chamadas=[3, 4, 5])  # parte 3 recusada 3 vezes
-    _, telegram, _ = _canais()
-    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
-
+    # Todas as outras partes chegaram ao WhatsApp, na ordem e sem a 2ª
+    assert whatsapp.recebidas == [p for k, p in enumerate(partes, start=1) if k != 2]
+    assert 120 not in esperas  # nenhum reenvio do mesmo texto
     assert resultado.canal == "telegram"
-    assert esperas.count(120) == 2  # só 2 reenvios
-    assert "falhou na parte 3/" in telegram.recebidas[0]
+    aviso = telegram.recebidas[0].split("\n")[0]
+    assert aviso == (
+        f"⚠️ WhatsApp recusou a parte 2/{len(partes)} (whatsapp: HTTP 403). Edição completa abaixo."
+    )
+    assert "https://x.example/11" in "\n".join(telegram.recebidas)
+    assert email.recebidas == []
+    [t] = [t for t in resultado.tentativas if t.canal == "whatsapp"]
+    assert not t.ok and t.recusadas == (2,) and t.partes_enviadas == len(partes) - 1
 
 
-def test_erro_que_nao_e_bloqueio_nao_e_reenviado():
-    esperas: list[float] = []
+def test_varias_partes_recusadas_aparecem_no_aviso():
+    partes = _partes_whatsapp()
+    whatsapp = CanalComBloqueio(recusar_chamadas=[1, 3])
+    _, telegram, _ = _canais()
+    entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+    assert telegram.recebidas[0].startswith(
+        f"⚠️ WhatsApp recusou as partes 1 e 3 de {len(partes)} (whatsapp: HTTP 403)"
+    )
+
+
+def test_todas_as_partes_recusadas_contam_como_falha_e_vao_para_a_reserva():
+    partes = _partes_whatsapp()
+    whatsapp = CanalComBloqueio(recusar_chamadas=range(1, len(partes) + 1))
+    _, telegram, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+    assert whatsapp.recebidas == []
+    assert resultado.canal == "telegram" and not resultado.parcial
+
+
+def test_erro_de_rede_no_whatsapp_para_e_vai_para_a_reserva():
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3], status=None)
+    _, telegram, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+    assert len(whatsapp.recebidas) == 2  # parou na 3ª
+    assert resultado.canal == "telegram"
+    assert telegram.recebidas[0].startswith("⚠️ WhatsApp falhou na parte 3/")
+
+
+def test_outro_status_no_whatsapp_tambem_para_sem_pular():
     whatsapp = CanalComBloqueio(recusar_chamadas=[3], status=500)
     _, telegram, _ = _canais()
-    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=esperas.append)
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+    assert len(whatsapp.recebidas) == 2
     assert resultado.canal == "telegram"
-    assert 120 not in esperas
 
 
-# --- 14/11: envio espaçado (teste de 5 min) e log de cada parte -------------------
+def test_so_o_whatsapp_parcial_chegou_e_a_entrega_conta_como_parcial():
+    whatsapp = CanalComBloqueio(recusar_chamadas=[2])
+    _, telegram, email = _canais(telegram=1, email=1)
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+    assert resultado.canal == "whatsapp" and resultado.parcial
+    assert resultado.partes == len(whatsapp.recebidas)
+
+
+def test_403_no_telegram_nao_e_pulado():
+    whatsapp, _, email = _canais(whatsapp=1)
+    telegram = CanalComBloqueio(recusar_chamadas=[1], nome="telegram", limite=4096)
+    resultado = entregar(_blocos(40), [whatsapp, telegram, email], esperar=lambda s: None)
+    assert telegram.recebidas == []
+    assert resultado.canal == "email"
+
+
+# --- 18/11: erro de rede no Telegram -> 1 nova tentativa em 5 s ------------------
+
+
+def test_erro_de_rede_no_telegram_tenta_de_novo_uma_vez():
+    esperas: list[float] = []
+    whatsapp, _, email = _canais(whatsapp=1)
+    telegram = CanalComBloqueio(recusar_chamadas=[2], status=None, nome="telegram", limite=4096)
+    resultado = entregar(_blocos(40), [whatsapp, telegram, email], esperar=esperas.append)
+    assert resultado.canal == "telegram"
+    assert 5 in esperas
+    assert email.recebidas == []
+
+
+def test_erro_de_rede_persistente_no_telegram_cai_no_email():
+    whatsapp, _, email = _canais(whatsapp=1)
+    telegram = CanalComBloqueio(recusar_chamadas=[1, 2], status=None, nome="telegram", limite=4096)
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+    assert resultado.canal == "email"
+    assert "Telegram falhou na parte 1/" in email.recebidas[0]
+
+
+# --- 14/11: intervalo ajustável e log de cada parte -------------------------------
 
 
 def test_intervalo_informado_vale_so_para_o_whatsapp():
@@ -283,163 +355,90 @@ def test_log_mostra_cada_parte_aceita_sem_o_texto(caplog):
     assert "x.example" not in caplog.text and "Título" not in caplog.text
 
 
-def test_log_mostra_cada_reenvio_com_status_e_tentativa(caplog):
+def test_log_mostra_a_parte_pulada_sem_o_texto(caplog):
     caplog.set_level(logging.INFO, logger="jornal_das_seis.entrega")
-    whatsapp = CanalComBloqueio(recusar_chamadas=[3, 4, 5])
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3])
     _, telegram, _ = _canais()
     entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
 
-    reenvios = [r for r in caplog.records if "nova tentativa" in r.getMessage()]
-    assert [r.levelno for r in reenvios] == [logging.WARNING] * 2
-    assert reenvios[0].getMessage().startswith("whatsapp: HTTP 403 na parte 3/")
-    assert reenvios[0].getMessage().endswith("nova tentativa 1/2 em 120 s")
-    assert reenvios[1].getMessage().endswith("nova tentativa 2/2 em 120 s")
+    [pulada] = [r for r in caplog.records if "pulada" in r.getMessage()]
+    assert pulada.levelno == logging.WARNING
+    assert pulada.getMessage().startswith("whatsapp: HTTP 403 na parte 3/")
+    assert pulada.getMessage().endswith("parte pulada (conteúdo barrado)")
+    assert "x.example" not in caplog.text and "Título" not in caplog.text
 
 
-# --- 15/11: motivo do 403 (corpo da resposta) para diagnóstico --------------------
+# --- diagnóstico: cada recusa chega ao ao_recusar, com o texto recusado -----------
 
 
-class CanalQueRecusaComCorpo:
-    nome = "whatsapp"
-    limite_caracteres = 700
-
-    def __init__(self, recusar_chamadas):
-        self._recusar = set(recusar_chamadas)
-        self._chamadas = 0
-        self.recebidas: list[str] = []
-
-    def enviar(self, texto):
-        self._chamadas += 1
-        if self._chamadas in self._recusar:
-            raise ErroDeEnvio("whatsapp: HTTP 403", detalhe="corpo do 403", status=403)
-        self.recebidas.append(texto)
-        return ResultadoEnvio(canal=self.nome)
-
-
-def test_ao_recusar_e_chamado_em_cada_recusa_com_parte_e_erro():
+def test_ao_recusar_recebe_canal_parte_erro_e_texto():
     recusas = []
-    whatsapp = CanalQueRecusaComCorpo(recusar_chamadas=[3, 4, 5])
+    partes = _partes_whatsapp()
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3])
     _, telegram, _ = _canais()
     entregar(
         _blocos(),
         [whatsapp, telegram],
         esperar=lambda s: None,
-        ao_recusar=lambda canal, parte, erro: recusas.append((canal, parte, erro.detalhe)),
+        ao_recusar=lambda canal, parte, erro, texto: recusas.append((canal, parte, erro, texto)),
     )
-    assert len(recusas) == 3  # o 403 e os 2 reenvios
-    assert all(
-        c == "whatsapp" and p.startswith("3/") and d == "corpo do 403" for c, p, d in recusas
-    )
+    [(canal, parte, erro, texto)] = recusas
+    assert canal == "whatsapp" and parte == f"3/{len(partes)}"
+    assert erro.detalhe == "corpo" and texto == partes[2]
 
 
 def test_sem_ao_recusar_a_entrega_funciona_igual():
-    whatsapp = CanalQueRecusaComCorpo(recusar_chamadas=[3])
-    resultado = entregar(_blocos(), [whatsapp], esperar=lambda s: None)
-    assert resultado.canal == "whatsapp"
+    whatsapp = CanalComBloqueio(recusar_chamadas=[3])
+    _, telegram, _ = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None)
+    assert resultado.canal == "telegram"
 
 
-# --- D-035: compacta no WhatsApp + completa sempre no Telegram (16/11) ----------
+# --- estado (D-036): registra tudo sempre que algo chegou --------------------------
 
 
-def _edicao_dupla():
+def _edicao_tres():
     from datetime import UTC, datetime
 
     from jornal_das_seis.edicao import Edicao
     from jornal_das_seis.modelos import Item, Secao
 
-    def item(n):
-        return Item(
+    itens = [
+        Item(
             id=f"id{n}",
             secao=Secao.IA,
             fonte="F",
             titulo=f"Notícia {n}",
             link=f"https://x.example/{n}",
             trecho="",
-            publicado_em=datetime(2026, 11, 16, tzinfo=UTC),
+            publicado_em=datetime(2026, 11, 18, tzinfo=UTC),
         )
-
-    itens = [item(1), item(2), item(3)]
-    return Edicao(
-        mensagens=[],
-        itens=itens,
-        blocos=_blocos(12),
-        blocos_whatsapp=[Bloco("*Jornal das Seis* · compacta"), Bloco("📲 _No Telegram: +2_")],
-        itens_whatsapp=itens[:1],
-    )
+        for n in (1, 2, 3)
+    ]
+    return Edicao(mensagens=[], itens=itens, blocos=_blocos(12))
 
 
-def test_whatsapp_ok_recebe_a_compacta_e_o_telegram_a_completa_sem_aviso():
-    from jornal_das_seis.entrega import entregar_edicao
-
-    whatsapp, telegram, email = _canais()
-    r = entregar_edicao(_edicao_dupla(), [whatsapp, telegram, email], esperar=lambda s: None)
-
-    assert whatsapp.recebidas == ["*Jornal das Seis* · compacta\n\n📲 _No Telegram: +2_"]
-    assert r.compacta is not None and r.completa is not None
-    assert r.completa.canal == "telegram"
-    assert "⚠️" not in telegram.recebidas[0]
-    assert "https://x.example/11" in "\n".join(telegram.recebidas)  # edição inteira
-    assert email.recebidas == []
-    assert r.falhas == []
-
-
-def test_whatsapp_falha_e_o_telegram_recebe_a_completa_com_aviso():
-    from jornal_das_seis.entrega import entregar_edicao
-
-    whatsapp, telegram, email = _canais(whatsapp=1)
-    r = entregar_edicao(_edicao_dupla(), [whatsapp, telegram, email], esperar=lambda s: None)
-
-    assert r.compacta is None
-    assert telegram.recebidas[0].startswith("⚠️ WhatsApp falhou na parte 1/1")
-    assert [t.canal for t in r.falhas] == ["whatsapp"]
-
-
-def test_telegram_falha_e_o_email_recebe_a_completa():
-    from jornal_das_seis.entrega import entregar_edicao
-
-    whatsapp, telegram, email = _canais(telegram=1)
-    r = entregar_edicao(_edicao_dupla(), [whatsapp, telegram, email], esperar=lambda s: None)
-
-    assert r.compacta is not None and r.completa.canal == "email"
-    assert "Telegram falhou na parte 1/" in email.recebidas[0]
-    assert "WhatsApp" not in email.recebidas[0].split("\n")[0]  # o WhatsApp não falhou
-
-
-def test_sem_whatsapp_na_lista_a_completa_segue_a_reserva():
-    from jornal_das_seis.entrega import entregar_edicao
-
-    _, telegram, email = _canais()
-    r = entregar_edicao(
-        _edicao_dupla(), [telegram, email], nomes=["telegram", "email"], esperar=lambda s: None
-    )
-    assert r.compacta is None and r.completa.canal == "telegram"
-
-
-def test_estado_registra_tudo_quando_a_completa_chega(tmp_path):
+@pytest.mark.parametrize(
+    ("whatsapp", "falhas"),
+    [
+        (lambda: CanalFalso("whatsapp", 700), {}),  # WhatsApp completo
+        (lambda: CanalComBloqueio(recusar_chamadas=[2]), {}),  # parte pulada + Telegram
+        (lambda: CanalComBloqueio(recusar_chamadas=[2]), {"telegram": 1, "email": 1}),  # só parcial
+    ],
+)
+def test_estado_registra_todos_os_itens_quando_algo_chegou(tmp_path, whatsapp, falhas):
     from datetime import date
 
     from jornal_das_seis.entrega import entregar_e_registrar
     from jornal_das_seis.estado import Estado
 
     caminho = tmp_path / "enviados.json"
+    _, telegram, email = _canais(**falhas)
     entregar_e_registrar(
-        _edicao_dupla(), list(_canais()), caminho, date(2026, 11, 16), esperar=lambda s: None
-    )
-    assert set(Estado.carregar(caminho).links) == {"id1", "id2", "id3"}
-
-
-def test_estado_registra_so_a_compacta_quando_so_ela_chega(tmp_path):
-    from datetime import date
-
-    from jornal_das_seis.entrega import entregar_e_registrar
-    from jornal_das_seis.estado import Estado
-
-    caminho = tmp_path / "enviados.json"
-    entregar_e_registrar(
-        _edicao_dupla(),
-        list(_canais(telegram=1, email=1)),
+        _edicao_tres(),
+        [whatsapp(), telegram, email],
         caminho,
-        date(2026, 11, 16),
+        date(2026, 11, 18),
         esperar=lambda s: None,
     )
-    assert set(Estado.carregar(caminho).links) == {"id1"}  # o resto volta amanhã
+    assert set(Estado.carregar(caminho).links) == {"id1", "id2", "id3"}

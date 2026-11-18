@@ -53,3 +53,22 @@ def test_falha_ao_gravar_nao_derruba_a_entrega(tmp_path, caplog):
     gravar("whatsapp", "1/2", ErroDeEnvio("x", detalhe="+5511999998888", status=403))
     assert "diagnóstico" in caplog.text
     assert "5511999998888" not in caplog.text
+
+
+def test_grava_o_texto_recusado_redigido_numa_linha(tmp_path):
+    arquivo = tmp_path / "diag.txt"
+    gravar = gravador_de_diagnostico(arquivo, ALVOS, relogio=lambda: AGORA)
+    texto = "*Economia*\nDólar: 5,79 R$ (17/11)\nfale com +5511999998888"
+    gravar("whatsapp", "2/3", ErroDeEnvio("x", detalhe="corpo", status=403), texto)
+
+    [linha_erro, linha_texto] = arquivo.read_text(encoding="utf-8").splitlines()
+    assert linha_erro.endswith("HTTP 403: corpo")
+    assert linha_texto.startswith("    texto recusado: *Economia* ⏎ Dólar: 5,79 R$ (17/11) ⏎ ")
+    assert "5511999998888" not in linha_texto
+
+
+def test_texto_recusado_nao_vai_para_o_log(tmp_path, caplog):
+    caplog.set_level(logging.DEBUG)
+    gravar = gravador_de_diagnostico(tmp_path / "d.txt", ALVOS, relogio=lambda: AGORA)
+    gravar("whatsapp", "2/3", ErroDeEnvio("x", status=403), "título secreto")
+    assert "título secreto" not in caplog.text

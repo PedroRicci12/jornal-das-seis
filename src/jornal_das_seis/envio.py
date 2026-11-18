@@ -63,17 +63,21 @@ def canais_de_entrega(
 def gravador_de_diagnostico(
     caminho: Path, alvos: Alvos, relogio: Callable[[], datetime] = datetime.now
 ) -> AoRecusar:
-    """Grava cada recusa num arquivo LOCAL, com o corpo da resposta redigido.
+    """Grava cada recusa num arquivo LOCAL: o corpo da resposta e o texto
+    recusado, ambos redigidos (o texto pode trazer notícia das cidades).
 
     O corpo do CallMeBot ecoa o telefone: por isso ele vai para um arquivo
     fora do Git e nunca para o log, que é público no Actions. Uma linha por
-    recusa; o arquivo só é criado na primeira recusa.
+    recusa (mais uma com o texto, se houver); o arquivo só é criado na primeira.
     """
 
-    def gravar(canal: str, parte: str, erro: ErroDeEnvio) -> None:
+    def gravar(canal: str, parte: str, erro: ErroDeEnvio, texto: str | None = None) -> None:
         corpo = " ".join((erro.detalhe or "").split())
         corpo = redigir_com_alvos(corpo, alvos) if corpo else "(sem corpo)"
         linha = f"{relogio():%Y-%m-%d %H:%M:%S} {canal} parte {parte} HTTP {erro.status}: {corpo}"
+        if texto:  # D-036: o texto recusado mostra o que o filtro barrou
+            recusado = redigir_com_alvos(" ⏎ ".join(texto.splitlines()), alvos)
+            linha += f"\n    texto recusado: {recusado}"
         try:
             with caminho.open("a", encoding="utf-8") as arquivo:
                 arquivo.write(linha + "\n")
@@ -130,14 +134,7 @@ def enviar(
                 if canal is None:
                     log.info("prévia: %s não configurado", nome)
                     continue
-                compacta = nome == "whatsapp" and bool(edicao.blocos_whatsapp)
-                mensagens = _mensagens(edicao.blocos_whatsapp if compacta else edicao.blocos, canal)
-                if compacta:
-                    log.info(
-                        "prévia: whatsapp leva a compacta com %d de %d notícias",
-                        len(edicao.itens_whatsapp),
-                        len(edicao.itens),
-                    )
+                mensagens = _mensagens(edicao.blocos, canal)
                 maior = max((len(m) for m in mensagens), default=0)
                 intervalo = intervalos.get(nome, INTERVALOS.get(nome, 1.0))
                 log.info(
@@ -168,20 +165,16 @@ def enviar(
             log.error("entrega falhou em todos os canais: %s", erro)
             return 1
 
-    for tentativa in resultado.falhas:
-        log.warning("reserva acionada: %s", tentativa.descricao())
-    if resultado.compacta is not None:
-        log.info(
-            "whatsapp: compacta em %d mensagens (%d de %d notícias)",
-            resultado.compacta.partes,
-            len(edicao.itens_whatsapp),
-            len(edicao.itens),
-        )
-    if resultado.completa is not None:
-        log.info(
-            "%s: completa em %d mensagens", resultado.completa.canal, resultado.completa.partes
+    for tentativa in resultado.tentativas:
+        if not tentativa.ok:
+            log.warning("reserva acionada: %s", tentativa.descricao())
+    if resultado.parcial:
+        log.warning(
+            "só o %s chegou, sem as partes recusadas (%d mensagens); itens registrados",
+            resultado.canal,
+            resultado.partes,
         )
     else:
-        log.warning("a edição completa não chegou: só os itens da compacta foram registrados")
+        log.info("%s: edição em %d mensagens", resultado.canal, resultado.partes)
     log.info("%.0f s no total", time.monotonic() - inicio)
     return 0

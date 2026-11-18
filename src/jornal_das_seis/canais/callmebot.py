@@ -4,6 +4,8 @@ Atenção: telefone e chave vão na query string. Por isso nenhuma exceção do
 httpx (que carrega a URL) pode sair daqui, e a URL nunca é registrada em log.
 """
 
+import re
+
 import httpx
 from pydantic import SecretStr
 
@@ -12,6 +14,15 @@ from jornal_das_seis.montagem import LIMITE_MENSAGEM
 
 URL = "https://api.callmebot.com/whatsapp.php"
 TAMANHO_DETALHE = 300
+
+# D-036 (sondas de 18/11): o servidor do CallMeBot recusa com HTTP 403 qualquer
+# texto com "$" seguido de "(" (ex.: "R$ (17)"; parece "$(" de shell). O
+# travessão quebra o padrão sem mudar o sentido: "R$ (17)" -> "R$ – (17)".
+_PADRAO_BARRADO = re.compile(r"\$\s*([({])")
+
+
+def proteger_padroes_barrados(texto: str) -> str:
+    return _PADRAO_BARRADO.sub(r"$ – \1", texto)
 
 
 class CanalCallMeBot:
@@ -26,7 +37,7 @@ class CanalCallMeBot:
     def enviar(self, texto: str) -> ResultadoEnvio:
         params = {
             "phone": self._telefone.get_secret_value(),
-            "text": texto,
+            "text": proteger_padroes_barrados(texto),
             "apikey": self._apikey.get_secret_value(),
         }
         try:
