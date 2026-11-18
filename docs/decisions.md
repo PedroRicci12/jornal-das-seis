@@ -265,3 +265,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - **Diagnóstico:** `--diagnostico` grava também o texto recusado, redigido e só no arquivo local, para achar o próximo padrão barrado sem novas sondas.
 - **Ordem de reserva:** continua WhatsApp → Telegram → e-mail.
 - **Intervalo:** continua 30 s (D-031). Agora é só prudência, não a defesa contra o 403.
+- **Complemento (18/11, sonda 11):**
+  - o CallMeBot também **apaga** o apóstrofo e as aspas retos. A proteção do canal troca `'` por `’` e `"x"` por `“x”`;
+  - os links ficam intactos, porque trocar um caractere dentro de uma URL quebraria o link;
+  - a validação real foi às 10:28: a edição completa, com 8 partes, chegou inteira no WhatsApp.

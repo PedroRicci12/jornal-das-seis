@@ -86,7 +86,8 @@ No service requires a credit card, and each one was checked against its official
   - WhatsApp → Telegram → e-mail (Gmail SMTP). On the first failure, the whole edition goes to the next channel with a notice.
   - Each channel gets the edition re-split to its own limit (700, 4,096, one message). On Telegram, formatting is converted to HTML.
   - State is saved only after a complete delivery; `enviar` only sends with `--confirmar`.
-  - First real edition: WhatsApp refused the 8th message (HTTP 403, likely a rate limit) and the whole edition arrived via Telegram with the notice. The interval went from 10 to 30 s, and another 403 showed the block is short: on 18/11, probe messages showed the 403 was the text `R$ (` in the dollar line, blocked by CallMeBot's security filter, not a rate limit. The dollar is now written as `R$ 5,79`, the channel neutralizes `$ (`, and a refused part is skipped without dropping the rest of the edition (D-036). The week of tests measured the size limit: 768 characters, cut even with HTTP 200.
+  - **The HTTP 403 mystery** ([log](docs/callmebot-teste.md), in Portuguese): from 12 to 18/11, WhatsApp refused one part of every edition, at any interval (10 s to 10 min). The rate-limit and daily-quota hypotheses failed one by one. Content probes (bisecting the refused text) found the cause: CallMeBot's security filter blocks `R$ (`, which was in the dollar line. The dollar is now written as `R$ 5,79`, the channel neutralizes `$ (`, replaces `'` and `"` (which CallMeBot deletes) with typographic ones, and a refused part is skipped without dropping the rest (D-036).
+  - Result: on 18/11 the full edition (8 parts) arrived complete on WhatsApp, with no fallback. Measured size limit: 768 characters, cut even with HTTP 200.
 - [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
 - [ ] Stage 9: final documentation
 
