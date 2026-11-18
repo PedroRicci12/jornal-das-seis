@@ -243,6 +243,7 @@ def entregar_e_registrar(
     )
     estado = Estado.carregar(caminho_estado)
     estado.registrar(edicao.itens, hoje)
+    estado.ultima_edicao = hoje  # D-037: a execução de reserva não envia de novo
     estado.podar(hoje)
     estado.salvar(caminho_estado)
     return resultado

@@ -48,3 +48,22 @@ def test_diagnostico_chega_ao_envio(monkeypatch, tmp_path):
     assert recebido["diagnostico"] == tmp_path / "d.txt"
     cli.main(["enviar"])
     assert recebido["diagnostico"] is None
+
+
+def test_opcoes_do_workflow_chegam_ao_envio(monkeypatch):
+    recebido = {}
+    monkeypatch.setattr(cli, "executar_envio", lambda *a, **k: recebido.update(k) or 0)
+    cli.main(["enviar", "--uma-por-dia", "--publico", "--agendado-para", "5:15"])
+    assert recebido["uma_por_dia"] and recebido["publico"]
+    assert recebido["agendado_para"] == "05:15"
+    cli.main(["enviar"])
+    assert not recebido["uma_por_dia"] and not recebido["publico"]
+    assert recebido["agendado_para"] is None
+
+
+@pytest.mark.parametrize("valor", ["24:00", "5h15", "abc", "05:60"])
+def test_horario_invalido_vira_erro_de_uso(valor, capsys):
+    with pytest.raises(SystemExit) as exc:
+        cli.main(["enviar", "--agendado-para", valor])
+    assert exc.value.code == 2
+    assert "--agendado-para" in capsys.readouterr().err

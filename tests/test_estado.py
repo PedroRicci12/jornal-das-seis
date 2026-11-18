@@ -64,3 +64,26 @@ def test_poda_remove_registros_com_mais_de_30_dias():
     estado.podar(HOJE)
     assert not estado.ja_enviado(_item(1))
     assert estado.ja_enviado(_item(2, "Recente"))
+
+
+# --- D-037: uma edição por dia (workflow com execução de reserva) -------------------
+
+
+def test_ultima_edicao_e_gravada_e_carregada(tmp_path):
+    caminho = tmp_path / "enviados.json"
+    estado = Estado()
+    assert not estado.ja_saiu_hoje(HOJE)
+    estado.ultima_edicao = HOJE
+    estado.salvar(caminho)
+
+    carregado = Estado.carregar(caminho)
+    assert carregado.ultima_edicao == HOJE
+    assert carregado.ja_saiu_hoje(HOJE)
+    assert not carregado.ja_saiu_hoje(date(2026, 11, 12))
+
+
+def test_arquivo_antigo_sem_ultima_edicao_continua_valido(tmp_path):
+    caminho = tmp_path / "enviados.json"
+    caminho.write_text('{"links": {"a": "2026-11-10"}, "titulos": {}}\n', encoding="utf-8")
+    estado = Estado.carregar(caminho)
+    assert estado.ultima_edicao is None and not estado.ja_saiu_hoje(HOJE)

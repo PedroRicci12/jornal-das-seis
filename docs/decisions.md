@@ -269,3 +269,18 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - o CallMeBot também **apaga** o apóstrofo e as aspas retos. A proteção do canal troca `'` por `’` e `"x"` por `“x”`;
   - os links ficam intactos, porque trocar um caractere dentro de uma URL quebraria o link;
   - a validação real foi às 10:28: a edição completa, com 8 partes, chegou inteira no WhatsApp.
+
+## D-037 · Workflow agendado: pronto até as 06:00, com execução de reserva (Etapa 8, 2026-11-18)
+- **Fatos verificados na documentação oficial do GitHub (18/11):**
+  - O evento `schedule` "pode atrasar em períodos de alta carga" e, com carga alta o bastante, execuções "podem ser descartadas". **Não há número para o atraso.**
+  - O cron aceita `timezone` com um nome IANA (`America/Sao_Paulo`), só roda na branch padrão e tem intervalo mínimo de 5 min.
+  - **Custo:** no plano Free, um repositório privado tem US$ 12 de uso incluído por mês. O runner Linux de 2 núcleos custa US$ 0,006/min, ou ~2.000 min. **Sem forma de pagamento, o uso é bloqueado quando a cota acaba** (nada é cobrado). Em repositório público, o runner padrão é gratuito.
+- **Duração medida:** o envio levou 250 s em 18/11. Com a preparação do job, fica em ~5 min, ou ~180 min/mês.
+- **Escolhas do dono:**
+  - a edição fica **pronta até as 06:00**, sem espera ociosa, porque esperar também conta como minuto do Actions;
+  - o workflow roda às **05:15**, com uma **execução de reserva às 05:45**. Os dois horários ficam fora do :00 e do :30, que são mais carregados.
+- **Uma edição por dia:** o estado ganhou `ultima_edicao` (data de Brasília). A reserva roda com `--uma-por-dia` e termina sem coletar nada se a edição do dia já saiu. Um `concurrency` sem cancelamento impede que as duas execuções rodem ao mesmo tempo.
+- **Log público:** com `--publico`, uma fonte privada que falha aparece no log só como "cidade N". O texto da edição, que só o dono recebe, continua com o nome real. Não há `--diagnostico` no Actions, porque o texto recusado ficaria no runner.
+- **Estado:** fica na branch órfã `estado` (D-021). O passo de gravação só roda se o envio terminou com sucesso. O autor do commit é `github-actions[bot]`.
+- **Medição:** o log registra o atraso de início (`--agendado-para`) e a hora da entrega. Os 14 dias vão para `docs/entrega-agendada.md`. Se os atrasos estourarem as 06:00, a alternativa é um disparo externo do `workflow_dispatch`, que exige guardar um token num terceiro.
+- **Risco aceito:** se o envio der certo e o push do estado falhar, a reserva e o dia seguinte reenviam as mesmas notícias. O log mostra a falha do passo "Gravar o estado".

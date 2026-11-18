@@ -127,6 +127,17 @@ def _intervalo_valido(valor: str) -> int:
     return segundos
 
 
+def _horario_valido(valor: str) -> str:
+    """HH:MM de 00:00 a 23:59 (erro de uso no argparse)."""
+    try:
+        hora, minuto = (int(x) for x in valor.split(":"))
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"'{valor}' não está no formato HH:MM") from None
+    if not (0 <= hora <= 23 and 0 <= minuto <= 59):
+        raise argparse.ArgumentTypeError(f"'{valor}' não é um horário válido")
+    return f"{hora:02d}:{minuto:02d}"
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="jornal_das_seis")
     sub = parser.add_subparsers(dest="comando", required=True)
@@ -186,6 +197,23 @@ def main(argv: list[str] | None = None) -> int:
         metavar="ARQ",
         help="grava neste arquivo LOCAL o corpo (redigido) de cada recusa; fora do Git",
     )
+    # D-037: opções do workflow agendado
+    env.add_argument(
+        "--uma-por-dia",
+        action="store_true",
+        help="não envia se a edição de hoje já saiu (execução de reserva)",
+    )
+    env.add_argument(
+        "--publico",
+        action="store_true",
+        help="log público (Actions): fontes privadas aparecem só como 'cidade N'",
+    )
+    env.add_argument(
+        "--agendado-para",
+        type=_horario_valido,
+        metavar="HH:MM",
+        help="horário agendado do cron, para registrar o atraso de início",
+    )
 
     args = parser.parse_args(argv)
     if args.comando == "enviar":
@@ -196,6 +224,9 @@ def main(argv: list[str] | None = None) -> int:
             args.pular_whatsapp,
             intervalo_whatsapp=args.intervalo_whatsapp,
             diagnostico=args.diagnostico,
+            uma_por_dia=args.uma_por_dia,
+            publico=args.publico,
+            agendado_para=args.agendado_para,
         )
     if args.comando == "edicao":
         return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)

@@ -442,3 +442,16 @@ def test_estado_registra_todos_os_itens_quando_algo_chegou(tmp_path, whatsapp, f
         esperar=lambda s: None,
     )
     assert set(Estado.carregar(caminho).links) == {"id1", "id2", "id3"}
+
+
+def test_entrega_grava_a_data_da_ultima_edicao(tmp_path):
+    from datetime import date
+
+    from jornal_das_seis.entrega import entregar_e_registrar
+    from jornal_das_seis.estado import Estado
+
+    caminho = tmp_path / "enviados.json"
+    entregar_e_registrar(
+        _edicao_tres(), list(_canais()), caminho, date(2026, 11, 19), esperar=lambda s: None
+    )
+    assert Estado.carregar(caminho).ultima_edicao == date(2026, 11, 19)
