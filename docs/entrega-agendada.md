@@ -12,6 +12,9 @@ O workflow `edicao.yml` roda às 05:15, com uma reserva às 05:45, em Brasília.
 
 | Data | Execução | Atraso de início | Entregue (log) | Chegada (WhatsApp) | Canal | Observações |
 |---|---|---|---|---|---|---|
+| 18/11 | manual (14:52) | — | 14:57 | 14:55 a 14:57 (3 mensagens agrupadas) | WhatsApp 8/9 + Telegram completo | parte 8/9 com 403 por `D’Or (RDOR3)`; estado gravado na branch `estado` |
+| 19/11 | 05:15 e 05:45 (agendadas) | — | — | — | — | **não rodaram**: 0 execuções do evento `schedule` com `timezone`; cron trocado para UTC |
+| 19/11 | manual (09:52) | — | 09:56 | a confirmar | WhatsApp 9/9 | sem reserva; estado gravado |
 
 ## Conclusão
 Preenchida depois dos 14 dias: atraso típico e máximo, dias em que a reserva entrou e se 05:15 pode mudar.

@@ -24,13 +24,29 @@ def _passos(workflow):
     return job["steps"]
 
 
-def test_dois_horarios_em_brasilia_e_disparo_manual(workflow):
+def test_dois_horarios_em_utc_equivalentes_a_brasilia_e_disparo_manual(workflow):
+    """D-037 revisada (19/11): cron em UTC, sem a chave `timezone`. O Brasil não tem
+    horário de verão desde 2019, então 08:15 UTC é sempre 05:15 em Brasília."""
     gatilhos = _gatilhos(workflow)
-    assert gatilhos["schedule"] == [
-        {"cron": "15 5 * * *", "timezone": "America/Sao_Paulo"},
-        {"cron": "45 5 * * *", "timezone": "America/Sao_Paulo"},
-    ]
+    assert gatilhos["schedule"] == [{"cron": "15 8 * * *"}, {"cron": "45 8 * * *"}]
     assert "workflow_dispatch" in gatilhos
+
+
+def test_utc_do_cron_corresponde_a_05_15_e_05_45_em_brasilia():
+    from datetime import UTC, datetime
+    from zoneinfo import ZoneInfo
+
+    for hora_utc, esperado in ((8, 15), (8, 45)):
+        momento = datetime(2026, 11, 20, hora_utc, esperado, tzinfo=UTC)
+        assert momento.astimezone(ZoneInfo("America/Sao_Paulo")).strftime("%H:%M") == (
+            f"05:{esperado}"
+        )
+
+
+def test_atraso_e_medido_contra_o_horario_de_brasilia(workflow):
+    [envio] = [p for p in _passos(workflow) if "jornal_das_seis enviar" in p.get("run", "")]
+    assert '"15 8 * * *") agendado=05:15' in envio["run"]
+    assert '"45 8 * * *") agendado=05:45' in envio["run"]
 
 
 def test_uma_execucao_por_vez_sem_cancelar_a_outra(workflow):
