@@ -290,6 +290,22 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - A medição do atraso usa um mapa explícito do cron para o horário de Brasília.
 - **Risco aceito:** se o envio der certo e o push do estado falhar, a reserva e o dia seguinte reenviam as mesmas notícias. O log mostra a falha do passo "Gravar o estado".
 
+## D-038 · HTTP 210 do CallMeBot é "na fila" e proteção do `’Or (` (Etapa 8, 2026-11-18/19)
+- **Dados:** sondas de 18/11, às 16:35. As 7 sondas que voltaram com 210 só chegaram em 19/11, às 09:53, junto com a parte 1/9 da edição. Detalhes em `docs/callmebot-teste.md`.
+- **HTTP 210:** o próprio corpo da resposta diz que a mensagem entrou na fila. Até 16 mensagens a cada 240 min saem na hora; acima disso, entram na fila e são agrupadas.
+  - **Fato observado:** as mensagens da fila só chegaram ~17 h depois, quando mandamos a mensagem seguinte. É um caso só, e o CallMeBot não documenta isso.
+  - **Escolha do dono:**
+    - o canal trata 200 e 210 como aceitos (`ResultadoEnvio.na_fila`), e o WhatsApp continua mandando as partes seguintes;
+    - se alguma parte ficou na fila, **o Telegram também recebe a edição completa**, com o aviso "WhatsApp: a parte X/N ficou na fila do CallMeBot (HTTP 210) e pode chegar atrasada";
+    - se as reservas falharem, conta como entrega parcial do WhatsApp, e o estado registra tudo.
+  - Os outros status continuam como antes: 403 pula a parte (D-036), e o resto interrompe o canal.
+  - **Na prática:** uma edição tem ~9 partes por dia, abaixo de 16 a cada 4 h. O 210 só deve aparecer se houver testes manuais perto da edição.
+- **`’Or (`:** como as sondas da fila passaram pelo filtro, elas também valem como teste de conteúdo.
+  - **Barrados:** `D’Or (x)` e `D’Or – (x)`.
+  - **Passam:** `D’Or [x]`, `D’Or, que (x)`, `D’Ar (x)`, `O’Neil or (x)` e `Or (x)`.
+  - **Escolha:** no canal do WhatsApp, fora dos links, `’Or (X)` vira `’Or [X]`, como em `Rede D’Or [RDOR3] sobe`, que é a forma testada. Não diferencia maiúsculas. "and" não foi testado e entra por precaução.
+  - **Hipótese (não confirmada):** o filtro lê `’Or (` como `'or (`, um padrão de injeção de SQL.
+
 ## D-039 · Futebol: links de "onde assistir" em vez de canal e narrador (Etapa 8, 2026-11-18)
 - **Pedido do dono:** o canal brasileiro (TV ou YouTube) e a equipe de transmissão de cada jogo.
 - **Pesquisa** (`docs/pesquisa-transmissao-futebol.md`, numa sessão separada):

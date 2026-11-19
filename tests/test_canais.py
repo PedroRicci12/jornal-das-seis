@@ -259,3 +259,59 @@ def test_callmebot_envia_apostrofo_tipografico():
 
     _callmebot(handler).enviar("Nvidia's")
     assert capturado["texto"] == "Nvidia’s"
+
+
+# --- D-038: HTTP 210 = "na fila" (limite de 16 mensagens a cada 240 min, 18/11) -----
+
+CORPO_210 = (
+    f"<p>Message to: {TELEFONE}</p><p>Text to send: oi</p><p>INFO: The messages was added "
+    "into the queue. Up to 16 messages per 240 minutes, the messages will be sent "
+    "inmediatelly.</p>"
+)
+
+
+def test_callmebot_210_e_aceito_na_fila():
+    resultado = _callmebot(lambda request: httpx.Response(210, text=CORPO_210)).enviar("oi")
+    assert resultado.na_fila is True
+    assert resultado.canal == "whatsapp"
+
+
+def test_callmebot_200_nao_esta_na_fila():
+    resultado = _callmebot(lambda request: httpx.Response(200, text="ok")).enviar("oi")
+    assert resultado.na_fila is False
+
+
+@pytest.mark.parametrize("status", [201, 204, 403, 429, 500])
+def test_callmebot_outros_status_continuam_sendo_erro(status):
+    with pytest.raises(ErroDeEnvio) as exc:
+        _callmebot(lambda request: httpx.Response(status, text="x")).enviar("oi")
+    assert exc.value.status == status
+
+
+# --- D-038 (sondas de 18/11, lidas na fila em 19/11): "’Or (" leva 403 -------------
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("Rede D’Or (RDOR3) sobe", "Rede D’Or [RDOR3] sobe"),
+        ("Rede D'Or (RDOR3) sobe", "Rede D’Or [RDOR3] sobe"),  # reto vira tipográfico antes
+        ("D’OR (x)", "D’OR [x]"),
+        ("D’Or – (x)", "D’Or – [x]"),
+        ("x’and (y)", "x’and [y]"),  # "and" não foi testado: protegido por precaução
+    ],
+)
+def test_protecao_troca_parenteses_depois_de_apostrofo_or(texto, esperado):
+    from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
+
+    assert proteger_padroes_barrados(texto) == esperado
+
+
+@pytest.mark.parametrize(
+    "texto",
+    ["D’Ar (x)", "O’Neil or (x)", "D’Or, que (x)", "Or (x)", "maior (teste)", "ouro (RDOR3)"],
+)
+def test_protecao_nao_mexe_onde_as_sondas_passaram(texto):
+    from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
+
+    assert proteger_padroes_barrados(texto) == texto

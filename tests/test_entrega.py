@@ -455,3 +455,96 @@ def test_entrega_grava_a_data_da_ultima_edicao(tmp_path):
         _edicao_tres(), list(_canais()), caminho, date(2026, 11, 19), esperar=lambda s: None
     )
     assert Estado.carregar(caminho).ultima_edicao == date(2026, 11, 19)
+
+
+# --- D-038: HTTP 210 do CallMeBot = parte aceita na fila -----------------------------
+
+
+class CanalComFila:
+    """WhatsApp falso que põe na fila (210) as chamadas listadas."""
+
+    nome = "whatsapp"
+    limite_caracteres = 700
+
+    def __init__(self, fila_nas_chamadas):
+        self._fila = set(fila_nas_chamadas)
+        self._chamadas = 0
+        self.recebidas: list[str] = []
+
+    def enviar(self, texto):
+        self._chamadas += 1
+        self.recebidas.append(texto)
+        return ResultadoEnvio(canal=self.nome, na_fila=self._chamadas in self._fila)
+
+
+def test_parte_na_fila_chega_no_whatsapp_e_o_telegram_recebe_a_completa_com_aviso(caplog):
+    """Sondas de 18/11: uma mensagem com 210 só chegou ~17 h depois, no envio
+    seguinte. O WhatsApp segue com tudo e o Telegram recebe a completa com aviso."""
+    caplog.set_level(logging.INFO, logger="jornal_das_seis.entrega")
+    partes = _partes_whatsapp()
+    whatsapp = CanalComFila(fila_nas_chamadas=[2, 3])
+    _, telegram, email = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert len(whatsapp.recebidas) == len(partes)  # nenhuma parte pulada
+    assert resultado.canal == "telegram" and resultado.na_fila == 2
+    aviso = telegram.recebidas[0].split(chr(10))[0]
+    assert aviso == (
+        f"⚠️ WhatsApp: as partes 2 e 3 de {len(partes)} ficaram na fila do CallMeBot "
+        "(HTTP 210) e podem chegar atrasadas. Edição completa abaixo."
+    )
+    assert email.recebidas == []
+    na_fila = [
+        r.getMessage() for r in caplog.records if "na fila do CallMeBot, HTTP" in r.getMessage()
+    ]
+    assert na_fila[0].startswith("whatsapp: parte 2/")
+    assert len(na_fila) == 2
+
+
+def test_uma_parte_na_fila_tem_aviso_no_singular():
+    partes = _partes_whatsapp()
+    _, telegram, _ = _canais()
+    entregar(_blocos(), [CanalComFila([2]), telegram], esperar=lambda s: None)
+    assert telegram.recebidas[0].startswith(
+        f"⚠️ WhatsApp: a parte 2/{len(partes)} ficou na fila do CallMeBot (HTTP 210)"
+    )
+
+
+def test_fila_e_parte_recusada_aparecem_juntas_no_aviso():
+    class FilaERecusa(CanalComFila):
+        def enviar(self, texto):
+            if self._chamadas + 1 == 3:
+                self._chamadas += 1
+                raise ErroDeEnvio("whatsapp: HTTP 403", status=403)
+            return super().enviar(texto)
+
+    partes = _partes_whatsapp()
+    _, telegram, _ = _canais()
+    entregar(_blocos(), [FilaERecusa([2]), telegram], esperar=lambda s: None)
+    aviso = telegram.recebidas[0].split(chr(10))[0]
+    assert f"recusou a parte 3/{len(partes)}" in aviso
+    assert f"a parte 2/{len(partes)} ficou na fila" in aviso
+
+
+def test_fila_sem_reserva_disponivel_conta_como_entrega_parcial_do_whatsapp(tmp_path):
+    from datetime import date
+
+    from jornal_das_seis.entrega import entregar_e_registrar
+    from jornal_das_seis.estado import Estado
+
+    caminho = tmp_path / "enviados.json"
+    _, telegram, email = _canais(telegram=1, email=1)
+    resultado = entregar_e_registrar(
+        _edicao_tres(),
+        [CanalComFila([2]), telegram, email],
+        caminho,
+        date(2026, 11, 19),
+        esperar=lambda s: None,
+    )
+    assert resultado.canal == "whatsapp" and resultado.parcial and resultado.na_fila == 1
+    assert set(Estado.carregar(caminho).links) == {"id1", "id2", "id3"}
+
+
+def test_sem_fila_na_fila_e_zero():
+    whatsapp, telegram, _ = _canais()
+    assert entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None).na_fila == 0

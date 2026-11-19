@@ -174,3 +174,49 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
 | C | `"x"` (aspas retas) | `x` |
 
 - **Conclusão:** o CallMeBot **apaga** `'` e `"` retos, sem recusar a mensagem, e mantém os tipográficos. O canal do WhatsApp passa a trocar `'` por `’` e `"x"` por `“x”`. Os links não mudam, e Telegram e e-mail recebem o texto original.
+
+## Primeiro disparo do workflow (18/11/2026, 14:52) e sondas das 16:35
+**Fatos da edição** (log do Actions + horários informados pelo dono):
+- Foram 9 partes. As partes 1 a 7 e a 9 foram aceitas. A **8/9 levou 403** e foi pulada (D-036).
+- O Telegram recebeu a edição completa com o aviso, às 14:57.
+- O WhatsApp entregou tudo em 3 mensagens, entre 14:55 e 14:57, porque o CallMeBot agrupou as partes.
+
+**Sondas** (enviadas uma a uma, com a mesma proteção do canal):
+
+| Sonda | Texto | Resultado |
+|---|---|---|
+| A | Parte 8/9 remontada a partir do texto recebido | **403** (a remontagem confere) |
+| B1 / B3 | Notícias "desempregados" / BBC | aceitas |
+| B2 | Notícia "Rede D’Or (RDOR3) sobe…" | **403** |
+| C1 | `Rede D’Or (RDOR3) sobe após anunciar a venda` | **403** |
+| C2 | Só o link | aceita |
+| C3 | `Rede D’Or RDOR3 sobe` (sem parênteses) | aceita |
+| C4 / C5 | `ouro (RDOR3)` / `maior (teste)` | aceitas |
+| D1 / D2 | `or (x)` / `Or (x)` | aceitas |
+| D3 | `D’Or (x)` | **403** |
+| D4 | `and (x)` | aceita |
+| D5 | `gold or silver` | **HTTP 210** |
+| D6 | `D’Or – (x)` | **403** |
+| E1–E5, F1 | Variações e um texto simples | **HTTP 210** (todas) |
+
+- **Conclusão 1:** um apóstrofo seguido de "Or" e de um parêntese é barrado com 403, e o travessão não resolve. Sem o apóstrofo ou sem o parêntese, a mensagem passa.
+  - **Hipótese (não confirmada):** o filtro converte `’` em `'` e enxerga `'Or (`, um padrão de injeção de SQL.
+  - As sondas E, que separariam "qualquer palavra" de "só or/and", caíram na fila e não valem como teste.
+- **Conclusão 2 (fato):** o HTTP 210 é **aceitação na fila**, não recusa. O corpo da resposta diz, em inglês: *"The messages was added into the queue. Up to 16 messages per 240 minutes, the messages will be sent inmediatelly."*
+  - Acima desse limite, as mensagens ficam na fila e são agrupadas.
+  - Naquele momento, já tinham sido enviadas ~27 mensagens em menos de 4 h: 9 da edição e ~18 sondas.
+  - É o primeiro limite de quantidade **declarado** pelo próprio serviço. Ele não explica os 403 de 12 a 18/11.
+
+## As sondas da fila chegaram (19/11/2026, 09:53)
+- As 7 sondas que tinham voltado com HTTP 210 em 18/11, entre 16:37 e 16:38 (D5, E1 a E5 e F1), **chegaram todas em 19/11, às 09:53**, agrupadas na mesma mensagem da parte 1/9 da edição disparada às 09:52.
+- **Fato:** com 210, a mensagem ficou ~17 h na fila e só saiu no envio seguinte. É um caso só, então não sabemos se sempre funciona assim.
+- **Conteúdo:** o 210 vem da aplicação do CallMeBot, depois que a mensagem já passou pelo filtro. Por isso, essas sondas também valem como teste de conteúdo. Todas passaram:
+
+| Sonda | Texto | Resultado no filtro |
+|---|---|---|
+| E1 | `D’Ar (x)` | passou |
+| E2 | `O’Neil or (x)` | passou |
+| E3 | `D’Or [x]` | passou |
+| E5 | `D’Or, que (x)` | passou |
+
+- **Conclusão:** só é barrado o apóstrofo seguido de "Or" e de `(`, com no máximo espaço ou travessão entre eles (D3 e D6, com 403). Os colchetes passam, e essa vira a troca no canal (D-038).
