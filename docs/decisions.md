@@ -283,6 +283,11 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Log público:** com `--publico`, uma fonte privada que falha aparece no log só como "cidade N". O texto da edição, que só o dono recebe, continua com o nome real. Não há `--diagnostico` no Actions, porque o texto recusado ficaria no runner.
 - **Estado:** fica na branch órfã `estado` (D-021). O passo de gravação só roda se o envio terminou com sucesso. O autor do commit é `github-actions[bot]`.
 - **Medição:** o log registra o atraso de início (`--agendado-para`) e a hora da entrega. Os 14 dias vão para `docs/entrega-agendada.md`. Se os atrasos estourarem as 06:00, a alternativa é um disparo externo do `workflow_dispatch`, que exige guardar um token num terceiro.
+- **Revisão (19/11): cron em UTC.**
+  - Com `timezone: America/Sao_Paulo`, **nenhuma** execução agendada rodou em 19/11: a API registrava 0 execuções do evento `schedule`. A sintaxe conferia com a documentação oficial.
+  - A causa não foi confirmada. As suspeitas são o push forçado da reescrita do histórico em 18/11 e o recurso de fuso ser recente.
+  - **Correção:** passamos a usar `15 8 * * *` e `45 8 * * *` em UTC. O Brasil não tem horário de verão desde 2019, então são sempre 05:15 e 05:45 em Brasília.
+  - A medição do atraso usa um mapa explícito do cron para o horário de Brasília.
 - **Risco aceito:** se o envio der certo e o push do estado falhar, a reserva e o dia seguinte reenviam as mesmas notícias. O log mostra a falha do passo "Gravar o estado".
 
 ## D-039 · Futebol: links de "onde assistir" em vez de canal e narrador (Etapa 8, 2026-11-18)

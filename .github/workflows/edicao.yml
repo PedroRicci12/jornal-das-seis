@@ -4,12 +4,12 @@ name: Edição diária
 # cron "pode atrasar" em horários de carga (sem dizer quanto) e que execuções
 # podem ser descartadas: por isso começa às 05:15 e tem uma reserva às 05:45,
 # que só envia se a edição do dia ainda não saiu (--uma-por-dia).
+# Em UTC (revisão de 19/11): com `timezone`, nenhuma execução agendada rodou.
+# O Brasil não tem horário de verão desde 2019: 08:15 UTC = 05:15 em Brasília.
 on:
   schedule:
-    - cron: "15 5 * * *"
-      timezone: "America/Sao_Paulo"
-    - cron: "45 5 * * *"
-      timezone: "America/Sao_Paulo"
+    - cron: "15 8 * * *"
+    - cron: "45 8 * * *"
   workflow_dispatch:
 
 # Escrita só para gravar o estado na branch `estado` (D-021).
@@ -76,11 +76,14 @@ jobs:
           AGENDADO: ${{ github.event.schedule }}
         run: |
           opcoes="--confirmar --uma-por-dia --publico"
-          if [ -n "$AGENDADO" ]; then
-            # "15 5 * * *" -> --agendado-para 05:15 (medição do atraso do cron)
-            set -f  # sem glob: os "*" do cron não viram nomes de arquivo
-            set -- $AGENDADO
-            opcoes="$opcoes --agendado-para $(printf '%02d:%02d' "$2" "$1")"
+          # Medição do atraso: o cron está em UTC, o horário agendado em Brasília.
+          case "$AGENDADO" in
+            "15 8 * * *") agendado=05:15 ;;
+            "45 8 * * *") agendado=05:45 ;;
+            *) agendado="" ;;
+          esac
+          if [ -n "$agendado" ]; then
+            opcoes="$opcoes --agendado-para $agendado"
           fi
           uv run --no-dev python -m jornal_das_seis enviar $opcoes
 
