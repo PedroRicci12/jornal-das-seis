@@ -35,6 +35,13 @@ NOMES_SECOES = {
     Secao.FUTEBOL: "Futebol",
 }
 DIAS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]
+# D-039: canal e narrador não têm fonte gratuita e permitida (pesquisa de
+# 18/11); no lugar, dois links fixos, só quando há jogo hoje. A URL fica fora
+# do itálico para o WhatsApp não colar o "_" no link.
+ONDE_ASSISTIR = (
+    "📺 _Onde assistir:_ https://ge.globo.com/agenda/\n"
+    "▶️ _Cazé TV ao vivo:_ https://www.youtube.com/@CazeTV/streams"
+)
 STATUS_PT = {
     "POSTPONED": "adiado",
     "CANCELLED": "cancelado",
@@ -135,6 +142,8 @@ def montar_blocos(
             for nome, grupo in groupby(ordenadas, key=lambda p: p.nome_competicao):
                 linhas = [f"_{nome}_", *(linha_partida(p) for p in grupo)]
                 conteudo.append(Bloco("\n".join(linhas)))
+            if any(p.momento == "hoje" for p in partidas):
+                conteudo.append(Bloco(ONDE_ASSISTIR))
         if conteudo:  # seção vazia é omitida
             blocos.append(Bloco(f"*{NOMES_SECOES[secao]}*", cabecalho=True))
             blocos.extend(conteudo)
