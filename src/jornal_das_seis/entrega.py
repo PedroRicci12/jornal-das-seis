@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 from datetime import date
 from pathlib import Path
 
-from jornal_das_seis.canais.base import Canal, ErroDeEnvio
+from jornal_das_seis.canais.base import Canal, ErroDeEnvio, ResultadoEnvio
 from jornal_das_seis.edicao import Edicao
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.montagem import Bloco, dividir_mensagens, para_html
@@ -62,6 +62,7 @@ class Tentativa:
     motivo: str | None = None
     parte_falha: int | None = None  # parte que interrompeu o canal
     recusadas: tuple[int, ...] = ()  # partes puladas por conteúdo barrado (D-036)
+    na_fila: tuple[int, ...] = ()  # D-038: aceitas na fila (HTTP 210), podem atrasar
 
     def descricao(self) -> str:
         nome = NOMES.get(self.canal, self.canal)
@@ -74,6 +75,14 @@ class Tentativa:
             else:
                 partes = f"as partes {_lista(self.recusadas)} de {self.total_partes}"
             textos.append(f"{nome} recusou {partes} ({self.motivo_recusa})")
+        if self.na_fila:
+            if len(self.na_fila) == 1:
+                fila = f"a parte {self.na_fila[0]}/{self.total_partes} ficou"
+                atraso = "pode chegar atrasada"
+            else:
+                fila = f"as partes {_lista(self.na_fila)} de {self.total_partes} ficaram"
+                atraso = "podem chegar atrasadas"
+            textos.append(f"{nome}: {fila} na fila do CallMeBot (HTTP 210) e {atraso}")
         if self.parte_falha is not None:
             textos.append(
                 f"{nome} falhou na parte {self.parte_falha}/{self.total_partes} ({self.motivo})"
@@ -92,6 +101,8 @@ class ResultadoEntrega:
     tentativas: list[Tentativa] = field(default_factory=list)
     # D-036: só o WhatsApp chegou, sem as partes recusadas (as reservas falharam)
     parcial: bool = False
+    # D-038: partes aceitas na fila do CallMeBot (HTTP 210); chegam agrupadas depois
+    na_fila: int = 0
 
 
 class ErroEntrega(Exception):
@@ -116,14 +127,13 @@ def _enviar_com_reenvio(
     esperar: Callable[[float], None],
     parte: str,
     ao_recusar: AoRecusar | None = None,
-) -> None:
+) -> ResultadoEnvio:
     """Envia uma parte. Só erro de REDE (sem status HTTP) é reenviado, e só nos
     canais de REENVIO_REDE. O log traz só canal, parte e contagens."""
     espera, reenvios = REENVIO_REDE.get(canal.nome, (0.0, 0))
     for tentativa in range(reenvios + 1):
         try:
-            canal.enviar(mensagem)
-            return
+            return canal.enviar(mensagem)
         except ErroDeEnvio as erro:
             if ao_recusar is not None:
                 ao_recusar(canal.nome, parte, erro, mensagem)
@@ -157,6 +167,7 @@ def entregar(
     intervalo_por_canal = {**INTERVALOS, **(intervalos or {})}
     tentativas: list[Tentativa] = []
     parcial: ResultadoEntrega | None = None
+    fila_total = 0  # D-038: partes do WhatsApp aceitas na fila (HTTP 210)
     for posicao, canal in enumerate(canais):
         if canal is None:
             nome = nomes[posicao] if nomes else f"canal {posicao + 1}"
@@ -171,6 +182,7 @@ def entregar(
         total = len(mensagens)
 
         enviadas = 0
+        na_fila: list[int] = []
         recusadas: list[int] = []
         falha: tuple[int, str] | None = None
         for numero, mensagem in enumerate(mensagens, start=1):
@@ -178,7 +190,7 @@ def entregar(
                 esperar(intervalo_por_canal.get(canal.nome, 1.0))
             parte = f"{numero}/{total}"
             try:
-                _enviar_com_reenvio(canal, mensagem, esperar, parte, ao_recusar)
+                envio = _enviar_com_reenvio(canal, mensagem, esperar, parte, ao_recusar)
             except ErroDeEnvio as erro:
                 if canal.nome in PULAR_RECUSADAS and erro.status in STATUS_CONTEUDO:
                     recusadas.append(numero)
@@ -192,11 +204,20 @@ def entregar(
                 falha = (numero, str(erro))
                 break
             enviadas += 1
-            log.info("%s: parte %s aceita", canal.nome, parte)
+            if envio is not None and envio.na_fila:
+                na_fila.append(numero)
+                log.info("%s: parte %s aceita (na fila do CallMeBot, HTTP 210)", canal.nome, parte)
+            else:
+                log.info("%s: parte %s aceita", canal.nome, parte)
 
-        if falha is None and not recusadas:
+        fila_total += len(na_fila)
+        # D-038: com parte na fila (pode chegar só no próximo envio, como nas
+        # sondas de 18/11), o próximo canal também recebe a edição completa.
+        if falha is None and not recusadas and not na_fila:
             tentativas.append(Tentativa(canal.nome, True, enviadas, total))
-            return ResultadoEntrega(canal=canal.nome, partes=enviadas, tentativas=tentativas)
+            return ResultadoEntrega(
+                canal=canal.nome, partes=enviadas, tentativas=tentativas, na_fila=fila_total
+            )
 
         tentativas.append(
             Tentativa(
@@ -207,10 +228,13 @@ def entregar(
                 motivo=falha[1] if falha else None,
                 parte_falha=falha[0] if falha else None,
                 recusadas=tuple(recusadas),
+                na_fila=tuple(na_fila),
             )
         )
         if enviadas and parcial is None:
-            parcial = ResultadoEntrega(canal=canal.nome, partes=enviadas, parcial=True)
+            parcial = ResultadoEntrega(
+                canal=canal.nome, partes=enviadas, parcial=True, na_fila=len(na_fila)
+            )
 
     if parcial is not None:  # nenhuma reserva chegou, mas parte da edição sim
         parcial.tentativas = tentativas

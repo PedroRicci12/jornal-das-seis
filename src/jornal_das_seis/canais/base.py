@@ -13,6 +13,8 @@ class ResultadoEnvio:
     # Início do corpo da resposta, quando o canal o guarda. Pode conter dado
     # pessoal: nunca registrar sem passar por redigir_com_alvos().
     detalhe: str | None = None
+    # D-038: aceita, mas na fila do serviço (CallMeBot HTTP 210); chega depois.
+    na_fila: bool = False
 
 
 class ErroDeEnvio(Exception):

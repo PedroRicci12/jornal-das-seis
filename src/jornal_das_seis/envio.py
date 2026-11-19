@@ -194,6 +194,12 @@ def enviar(
             log.error("entrega falhou em todos os canais: %s", erro)
             return 1
 
+    if resultado.na_fila:
+        log.warning(
+            "whatsapp: %d partes na fila do CallMeBot (limite de 16 a cada 240 min);"
+            " podem chegar agrupadas e com atraso",
+            resultado.na_fila,
+        )
     for tentativa in resultado.tentativas:
         if not tentativa.ok:
             log.warning("reserva acionada: %s", tentativa.descricao())

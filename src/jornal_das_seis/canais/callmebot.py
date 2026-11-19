@@ -14,6 +14,10 @@ from jornal_das_seis.montagem import LIMITE_MENSAGEM
 
 URL = "https://api.callmebot.com/whatsapp.php"
 TAMANHO_DETALHE = 300
+# D-038 (18/11): o corpo do 210 diz que a mensagem foi "added into the queue":
+# até 16 mensagens a cada 240 min saem na hora; acima disso, ficam na fila e
+# saem agrupadas depois. É aceitação, não recusa.
+STATUS_NA_FILA = 210
 
 # D-036 (sondas de 18/11): o servidor do CallMeBot recusa com HTTP 403 qualquer
 # texto com "$" seguido de "(" (ex.: "R$ (17)"; parece "$(" de shell). O
@@ -24,11 +28,17 @@ _PADRAO_BARRADO = re.compile(r"\$\s*([({])")
 _ASPAS_EM_PAR = re.compile(r'"([^"\n]*)"')
 # Links ficam intactos: trocar um caractere dentro da URL quebraria o link.
 _LINK = re.compile(r"(https?://\S+)")
+# D-038 (sondas de 18/11, que chegaram em 19/11): "D’Or (x)" e "D’Or – (x)" levam
+# 403, mas "D’Or [x]", "D’Or, que (x)", "D’Ar (x)" e "Or (x)" passam. Hipótese:
+# o filtro lê "’Or (" como "'or (" de injeção de SQL. Os parênteses viram
+# colchetes (forma testada). "and" não foi testado: protegido por precaução.
+_APOSTROFO_OR = re.compile(r"’(or|and)(\s*[–-]?\s*)\(([^()\n]*)\)", re.IGNORECASE)
 
 
 def _proteger_trecho(trecho: str) -> str:
     trecho = _PADRAO_BARRADO.sub(r"$ – \1", trecho)
     trecho = trecho.replace("'", "’")
+    trecho = _APOSTROFO_OR.sub(r"’\1\2[\3]", trecho)
     trecho = _ASPAS_EM_PAR.sub(r"“\1”", trecho)
     return trecho.replace('"', "”")  # aspa sozinha (ex.: 5" de polegada)
 
@@ -61,7 +71,7 @@ class CanalCallMeBot:
             # original do httpx, cuja mensagem pode conter a URL com a chave.
             raise ErroDeEnvio(f"whatsapp: falha de rede ({type(erro).__name__})") from None
 
-        if resposta.status_code != 200:
+        if resposta.status_code not in (200, STATUS_NA_FILA):
             # O corpo NÃO entra na mensagem (o CallMeBot ecoa o telefone).
             # Fica em `detalhe` só para diagnóstico redigido (o 403 de 12/11).
             raise ErroDeEnvio(
@@ -71,4 +81,8 @@ class CanalCallMeBot:
             )
         # Guardado (não registrado) para descobrir se o CallMeBot responde 200
         # mesmo quando algo deu errado.
-        return ResultadoEnvio(canal=self.nome, detalhe=resposta.text[:TAMANHO_DETALHE])
+        return ResultadoEnvio(
+            canal=self.nome,
+            detalhe=resposta.text[:TAMANHO_DETALHE],
+            na_fila=resposta.status_code == STATUS_NA_FILA,
+        )
