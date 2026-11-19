@@ -18,7 +18,7 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 5. São Paulo State: state government and legislative assembly (Alesp)
 6. Cities: news and official acts from 5 cities chosen by the owner (the list is kept out of the repository)
 7. Economy: Central Bank of Brazil indicators + news
-8. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan
+8. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
 
 ## How it works
 ```

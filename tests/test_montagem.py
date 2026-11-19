@@ -266,3 +266,52 @@ def test_nenhuma_mensagem_do_whatsapp_tem_cifrao_seguido_de_parentese():
     blocos = montar_blocos(HOJE, [_item(1)], {}, [_dolar()], [], [])
     for mensagem in dividir_mensagens(blocos, 700):
         assert not re.search(r"\$\s*[({]", mensagem)
+
+
+# --- D-039: links "onde assistir" no fim da seção Futebol ------------------------------
+
+
+def _partida(n: int, momento: str) -> Partida:
+    return Partida(
+        id=n,
+        competicao="BSA",
+        nome_competicao="Campeonato Brasileiro Série A",
+        mandante=f"Time {n}",
+        visitante=f"Rival {n}",
+        inicio=datetime(2026, 11, 11, 22, 30, tzinfo=UTC),
+        status="TIMED" if momento == "hoje" else "FINISHED",
+        momento=momento,
+        gols_mandante=None if momento == "hoje" else 1,
+        gols_visitante=None if momento == "hoje" else 0,
+    )
+
+
+LINK_GE = "https://ge.globo.com/agenda/"
+LINK_CAZE = "https://www.youtube.com/@CazeTV/streams"
+
+
+def test_jogo_hoje_poe_os_links_onde_assistir_no_fim_do_futebol():
+    blocos = montar_blocos(HOJE, [], {}, [], [_partida(1, "ontem"), _partida(2, "hoje")], [])
+    ultimo = blocos[-1].texto
+    assert ultimo == (f"📺 _Onde assistir:_ {LINK_GE}\n▶️ _Cazé TV ao vivo:_ {LINK_CAZE}")
+    assert "Time 2 x Rival 2" in blocos[-2].texto  # depois dos jogos
+
+
+@pytest.mark.parametrize("partidas", [[], [_partida(1, "ontem")]])
+def test_sem_jogo_hoje_nao_ha_links(partidas):
+    texto = "\n".join(b.texto for b in montar_blocos(HOJE, [], {}, [], partidas, []))
+    assert LINK_GE not in texto and LINK_CAZE not in texto
+
+
+def test_links_saem_inteiros_no_whatsapp_e_no_telegram():
+    from jornal_das_seis.montagem import para_html
+
+    blocos = montar_blocos(HOJE, [_item(n) for n in range(1, 8)], {}, [], [_partida(9, "hoje")], [])
+    mensagens = dividir_mensagens(blocos, 700)
+    assert all(len(m) <= 700 for m in mensagens)
+    final = mensagens[-1]
+    for link in (LINK_GE, LINK_CAZE):
+        assert f" {link}\n" in final + "\n"  # o link termina na quebra de linha, sem "_"
+    html = para_html(final)
+    assert f"<i>Onde assistir:</i> {LINK_GE}" in html
+    assert f"<i>Cazé TV ao vivo:</i> {LINK_CAZE}" in html

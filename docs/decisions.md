@@ -284,3 +284,19 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Estado:** fica na branch órfã `estado` (D-021). O passo de gravação só roda se o envio terminou com sucesso. O autor do commit é `github-actions[bot]`.
 - **Medição:** o log registra o atraso de início (`--agendado-para`) e a hora da entrega. Os 14 dias vão para `docs/entrega-agendada.md`. Se os atrasos estourarem as 06:00, a alternativa é um disparo externo do `workflow_dispatch`, que exige guardar um token num terceiro.
 - **Risco aceito:** se o envio der certo e o push do estado falhar, a reserva e o dia seguinte reenviam as mesmas notícias. O log mostra a falha do passo "Gravar o estado".
+
+## D-039 · Futebol: links de "onde assistir" em vez de canal e narrador (Etapa 8, 2026-11-18)
+- **Pedido do dono:** o canal brasileiro (TV ou YouTube) e a equipe de transmissão de cada jogo.
+- **Pesquisa** (`docs/pesquisa-transmissao-futebol.md`, numa sessão separada):
+  - **Equipe de transmissão:** não existe em formato estruturado em nenhuma fonte.
+  - **Canal:** nenhuma fonte é ao mesmo tempo gratuita e permitida.
+    - Os termos da Globo proíbem meios automatizados e coleta de dados.
+    - A ESPN Brasil não tem grade oficial, e os termos da Disney proíbem scraper.
+    - O Futebol na TV proíbe reprodução.
+    - A TheSportsDB só entrega o dado completo no plano pago, o que viola a regra de custo zero.
+- **Escolha do dono:** quando há jogo hoje, o fim da seção Futebol traz dois links fixos, testados com HTTP 200:
+  - a agenda do ge (`https://ge.globo.com/agenda/`), que mostra o canal de cada jogo de todas as emissoras;
+  - as lives da Cazé TV (`https://www.youtube.com/@CazeTV/streams`).
+  - Um link não é coleta nem reprodução, e não custa nada.
+- **Formato:** só o rótulo vai em itálico, para o WhatsApp não colar o `_` na URL.
+- **Futuro:** a Cazé TV pode ser buscada pela YouTube Data API, que é gratuita, recusa quando a cota acaba e tem `search.list` com `eventType=upcoming`. Isso exige uma chave criada pelo dono, uma política de privacidade e identificar o jogo pelo título da live, o que é frágil. Fica para depois da medição da Etapa 8, com plano próprio.
