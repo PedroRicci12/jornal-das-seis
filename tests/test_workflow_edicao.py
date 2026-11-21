@@ -91,3 +91,22 @@ def test_envio_usa_as_travas_do_workflow(workflow):
     for opcao in ("--confirmar", "--uma-por-dia", "--publico"):
         assert opcao in envio["run"]
     assert "--diagnostico" not in envio["run"]  # o texto recusado não pode ir para o runner
+
+
+# --- D-040: disparo externo (cron-job.org) às 05:30 pelo workflow_dispatch ----------
+
+
+def test_disparo_manual_aceita_o_horario_agendado_opcional(workflow):
+    entrada = _gatilhos(workflow)["workflow_dispatch"]["inputs"]["agendado"]
+    assert entrada["required"] is False
+    assert entrada["type"] == "string"
+
+
+def test_horario_do_disparo_entra_so_via_env(workflow):
+    [envio] = [p for p in _passos(workflow) if "jornal_das_seis enviar" in p.get("run", "")]
+    assert envio["env"]["HORARIO"] == "${{ inputs.agendado }}"
+    assert "${{" not in envio["run"]  # nada interpolado direto no shell (injeção)
+    assert (
+        '--agendado-para "$agendado"' in envio["run"] or "--agendado-para $agendado" in envio["run"]
+    )
+    assert 'agendado="$HORARIO"' in envio["run"]

@@ -15,6 +15,8 @@ O workflow `edicao.yml` roda às 05:15, com uma reserva às 05:45, em Brasília.
 | 18/11 | manual (14:52) | — | 14:57 | 14:55 a 14:57 (3 mensagens agrupadas) | WhatsApp 8/9 + Telegram completo | parte 8/9 com 403 por `D’Or (RDOR3)`; estado gravado na branch `estado` |
 | 19/11 | 05:15 e 05:45 (agendadas) | — | — | — | — | **não rodaram**: 0 execuções do evento `schedule` com `timezone`; cron trocado para UTC |
 | 19/11 | manual (09:52) | — | 09:56 | 09:53 a 09:57 (6 mensagens agrupadas) | WhatsApp 9/9 | sem reserva; links "onde assistir" abriram; as 7 sondas que estavam na fila (210) de 18/11 chegaram junto com a parte 1/9 |
+| 20/11 | 05:15 (cron UTC) | 525 min (início 14:00) | 14:04 | 14:03 e 14:04 (2 mensagens agrupadas) | WhatsApp 8/8 | atraso do cron do GitHub levou à D-040 |
+| 20/11 | 05:45 (cron UTC, reserva) | 514 min (início 14:19) | — | — | — | "edição de hoje já entregue" em 13 s |
 
 ## Conclusão
 Preenchida depois dos 14 dias: atraso típico e máximo, dias em que a reserva entrou e se 05:15 pode mudar.
