@@ -315,3 +315,16 @@ def test_links_saem_inteiros_no_whatsapp_e_no_telegram():
     html = para_html(final)
     assert f"<i>Onde assistir:</i> {LINK_GE}" in html
     assert f"<i>Cazé TV ao vivo:</i> {LINK_CAZE}" in html
+
+
+# --- D-041: limite de 640 (o CallMeBot acrescenta um aviso próprio, 21/11) -----------
+
+
+def test_limite_padrao_e_640_com_folga_para_o_aviso_do_callmebot():
+    from jornal_das_seis.montagem import LIMITE_MENSAGEM
+
+    assert LIMITE_MENSAGEM == 640
+    blocos = montar_blocos(HOJE, [_item(n) for n in range(1, 30)], {}, [], [], [])
+    mensagens = dividir_mensagens(blocos)
+    assert len(mensagens) > 1
+    assert all(len(m) <= 640 for m in mensagens)

@@ -13,6 +13,8 @@
 
 import json
 import logging
+import time
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from importlib.resources import files
 
@@ -29,6 +31,10 @@ MODELO = "gemini-3.5-flash-lite"
 LIMITE_RESUMO = 150  # D-027 (configurável)
 ITENS_POR_LOTE = 15
 TIMEOUT = 60.0
+# D-041 (21/11: HTTP 503 deixou as 10 notícias sem resumo): erro temporário
+# ganha 1 nova tentativa depois de 30 s. 429 (cota) não: tentar de novo não resolve.
+STATUS_TEMPORARIOS = {500, 502, 503, 504}
+ESPERA_NOVA_TENTATIVA = 30.0
 VERSAO_PROMPT = "resumo_v1"
 
 log = logging.getLogger("jornal_das_seis.resumo")
@@ -75,6 +81,10 @@ class MetricasResumo:
 class ErroResumo(Exception):
     """Falha de uma chamada; a mensagem nunca contém a chave nem a URL."""
 
+    def __init__(self, mensagem: str, temporario: bool = False) -> None:
+        super().__init__(mensagem)
+        self.temporario = temporario
+
 
 def _prompt(itens: list[Item], limite: int) -> str:
     modelo = files("jornal_das_seis.prompts").joinpath(f"{VERSAO_PROMPT}.md").read_text("utf-8")
@@ -94,7 +104,9 @@ class ResumidorGemini:
         modelo: str = MODELO,
         limite: int = LIMITE_RESUMO,
         lote: int = ITENS_POR_LOTE,
+        esperar: Callable[[float], None] = time.sleep,
     ) -> None:
+        self._esperar = esperar
         self._chave = chave
         self._cliente = cliente
         self.modelo = modelo
@@ -111,7 +123,7 @@ class ResumidorGemini:
         for inicio in range(0, len(resumiveis), self.lote):
             lote = resumiveis[inicio : inicio + self.lote]
             try:
-                textos |= self._chamar(lote)
+                textos |= self._chamar_com_nova_tentativa(lote)
             except ErroResumo as erro:
                 self._motivo(str(erro))
 
@@ -143,6 +155,16 @@ class ResumidorGemini:
         if motivo not in self.metricas.motivos:
             self.metricas.motivos.append(motivo)
 
+    def _chamar_com_nova_tentativa(self, lote: list[Item]) -> dict[str, str]:
+        try:
+            return self._chamar(lote)
+        except ErroResumo as erro:
+            if not erro.temporario:
+                raise
+            log.warning("resumo: nova tentativa 1/1 em %.0f s (%s)", ESPERA_NOVA_TENTATIVA, erro)
+            self._esperar(ESPERA_NOVA_TENTATIVA)
+        return self._chamar(lote)
+
     def _chamar(self, lote: list[Item]) -> dict[str, str]:
         corpo = {
             "model": self.modelo,
@@ -158,11 +180,14 @@ class ResumidorGemini:
         try:
             resposta = self._cliente.post(URL, json=corpo, headers=cabecalhos, timeout=TIMEOUT)
         except httpx.HTTPError as erro:
-            raise ErroResumo(f"falha de rede ({type(erro).__name__})") from None
+            raise ErroResumo(f"falha de rede ({type(erro).__name__})", temporario=True) from None
         if resposta.status_code == 429:
             raise ErroResumo("cota esgotada (HTTP 429)")
         if resposta.status_code != 200:
-            raise ErroResumo(f"HTTP {resposta.status_code}")
+            raise ErroResumo(
+                f"HTTP {resposta.status_code}",
+                temporario=resposta.status_code in STATUS_TEMPORARIOS,
+            )
 
         try:
             dados = resposta.json()

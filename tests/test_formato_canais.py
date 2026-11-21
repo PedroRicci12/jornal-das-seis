@@ -9,7 +9,7 @@ from jornal_das_seis.montagem import LIMITE_MENSAGEM, para_html
 
 
 def test_limites_por_canal():
-    assert CanalCallMeBot.limite_caracteres == LIMITE_MENSAGEM == 700
+    assert CanalCallMeBot.limite_caracteres == LIMITE_MENSAGEM == 640  # D-041
     assert CanalTelegram.limite_caracteres == LIMITE_TELEGRAM == 4096
     assert CanalConsole(io.StringIO()).limite_caracteres is None
 

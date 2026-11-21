@@ -17,6 +17,7 @@ O workflow `edicao.yml` roda às 05:15, com uma reserva às 05:45, em Brasília.
 | 19/11 | manual (09:52) | — | 09:56 | 09:53 a 09:57 (6 mensagens agrupadas) | WhatsApp 9/9 | sem reserva; links "onde assistir" abriram; as 7 sondas que estavam na fila (210) de 18/11 chegaram junto com a parte 1/9 |
 | 20/11 | 05:15 (cron UTC) | 525 min (início 14:00) | 14:04 | 14:03 e 14:04 (2 mensagens agrupadas) | WhatsApp 8/8 | atraso do cron do GitHub levou à D-040 |
 | 20/11 | 05:45 (cron UTC, reserva) | 514 min (início 14:19) | — | — | — | "edição de hoje já entregue" em 13 s |
+| 21/11 | 05:30 (disparo externo, cron-job.org) | 0 min | 05:39 | 05:32 a 05:39 (14 mensagens) | WhatsApp 16/16 | Gemini com HTTP 503 (10 sem resumo); Agência Câmara fora do ar; 43 jogos; o CallMeBot acrescentou um aviso próprio em 3 partes (D-041) |
 
 ## Conclusão
 Preenchida depois dos 14 dias: atraso típico e máximo, dias em que a reserva entrou e se 05:15 pode mudar.

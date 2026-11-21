@@ -18,7 +18,9 @@ from jornal_das_seis.deduplicacao import normalizar_titulo
 from jornal_das_seis.modelos import Indicador, Item, Partida, Resumo, Secao
 
 FUSO = ZoneInfo("America/Sao_Paulo")
-LIMITE_MENSAGEM = 700  # D-023: provisório; o teste do CallMeBot cortou em 767
+# D-023: o CallMeBot corta em 768. D-041 (21/11): 700 -> 640, porque o CallMeBot
+# às vezes acrescenta um aviso próprio (~60 caracteres) ao fim da mensagem.
+LIMITE_MENSAGEM = 640
 LIMITE_TEXTO_ITEM = 150
 SEPARADOR = "\n\n"
 RESERVA_NUMERACAO = len("(99/99) ")

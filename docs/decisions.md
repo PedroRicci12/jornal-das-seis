@@ -340,3 +340,13 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Se vazar, permite disparar, cancelar ou apagar execuções. Não permite ler o código nem os segredos.
   - Para revogar, basta apagar o token no GitHub.
 - **Se o cron-job.org falhar ou atrasar,** ou o token vencer: os crons do GitHub entregam mais tarde, e o cron-job.org avisa a falha por e-mail.
+
+## D-041 · Limite de 640 por mensagem e nova tentativa no Gemini (Etapa 8, 2026-11-21)
+- **Dados (21/11, primeira edição pelo disparo externo):** começou às 05:30 em ponto e chegou entre 05:32 e 05:39, com 16 partes.
+  - **CallMeBot:** acrescentou um aviso próprio ("I need your support" e um link do callmebot.com) a 3 partes. Na parte 15/16, o aviso foi cortado no limite de 768 caracteres. O nosso texto chegou inteiro, mas uma parte mais longa poderia perder o final.
+  - **Gemini:** respondeu HTTP 503 (sobrecarga) na única requisição. As 10 notícias saíram sem resumo, o que também deixou a edição mais longa.
+- **Escolha do dono:**
+  - **Limite:** cai de 700 para **640** caracteres por mensagem. Revisa a D-023 e vale para o WhatsApp, a prévia e o comando `edicao`. Sobram ~128 caracteres até o corte de 768, para o aviso (~60) e para os emojis. O custo é cerca de 1 parte a mais em dias cheios.
+  - **Gemini:** **1 nova tentativa depois de 30 s** para erro temporário (HTTP 500, 502, 503, 504 ou falha de rede). Não vale para 429 (cota esgotada). Se a nova tentativa também falhar, a edição sai "(sem resumo)", como antes. Cada nova tentativa conta como mais 1 requisição, dentro da cota gratuita.
+- **Fora do escopo, por escolha do dono:** encurtar o futebol nos fins de semana. Em 21/11 foram 43 jogos em 4 partes.
+- **Privacidade:** o link e o número que o CallMeBot inclui no aviso não entram em nenhum arquivo nem log nosso. O aviso só aparece no WhatsApp.
