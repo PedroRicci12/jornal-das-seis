@@ -145,7 +145,7 @@ def test_erros_de_servidor_rede_e_json_invalido_nao_derrubam():
         ),
     ]
     for handler in casos:
-        r = _resumidor(handler)
+        r = _resumidor(handler, esperar=lambda s: None)
         [resumo] = r.resumir([_item(1)])
         assert not resumo.com_resumo
         assert CHAVE not in " ".join(r.metricas.motivos)
@@ -196,3 +196,60 @@ def test_motivo_da_falha_vai_para_o_log_sem_a_chave(caplog):
     _resumidor(lambda req: httpx.Response(429)).resumir([_item(1)])
     assert "cota esgotada (HTTP 429)" in caplog.text
     assert CHAVE not in caplog.text
+
+
+# --- D-041: nova tentativa em erro temporário (21/11: HTTP 503 deixou 10 sem resumo) ---
+
+
+def _sequencia(*respostas):
+    """Handler que devolve as respostas na ordem (exceção = falha de rede)."""
+    fila = list(respostas)
+
+    def handler(request):
+        resposta = fila.pop(0)
+        if isinstance(resposta, Exception):
+            raise resposta
+        return resposta
+
+    return handler
+
+
+def test_503_e_depois_200_resume_depois_de_30_s():
+    esperas: list[float] = []
+    r = _resumidor(
+        _sequencia(httpx.Response(503), _resposta([{"id": "id1", "resumo": FIEL}])),
+        esperar=esperas.append,
+    )
+    [resumo] = r.resumir([_item(1)])
+    assert resumo.com_resumo
+    assert esperas == [30]
+    assert r.metricas.requisicoes == 2
+
+
+def test_503_duas_vezes_fica_sem_resumo(caplog):
+    caplog.set_level(logging.INFO, logger="jornal_das_seis")
+    esperas: list[float] = []
+    r = _resumidor(_sequencia(httpx.Response(503), httpx.Response(503)), esperar=esperas.append)
+    [resumo] = r.resumir([_item(1)])
+    assert not resumo.com_resumo
+    assert esperas == [30]
+    assert "HTTP 503" in r.metricas.motivos
+    assert "nova tentativa 1/1 em 30 s (HTTP 503)" in caplog.text
+    assert CHAVE not in caplog.text
+
+
+def test_429_nao_tenta_de_novo():
+    esperas: list[float] = []
+    pedidos: list = []
+    r = _resumidor(lambda req: httpx.Response(429), pedidos, esperar=esperas.append)
+    r.resumir([_item(1)])
+    assert esperas == [] and len(pedidos) == 1
+
+
+def test_falha_de_rede_e_depois_200_resume():
+    r = _resumidor(
+        _sequencia(httpx.ConnectError("x"), _resposta([{"id": "id1", "resumo": FIEL}])),
+        esperar=lambda s: None,
+    )
+    [resumo] = r.resumir([_item(1)])
+    assert resumo.com_resumo

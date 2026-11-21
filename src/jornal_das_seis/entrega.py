@@ -1,6 +1,6 @@
 """Entrega com reserva automática: WhatsApp → Telegram → e-mail (D-029 a D-032, D-036).
 
-- Cada canal redivide a MESMA edição (blocos) no próprio limite: 700 no
+- Cada canal redivide a MESMA edição (blocos) no próprio limite: 640 no
   WhatsApp, 4.096 no Telegram, uma mensagem só no e-mail.
 - D-036: HTTP 403 no WhatsApp quer dizer conteúdo barrado pelo filtro do
   CallMeBot (sondas de 18/11). Reenviar o mesmo texto não adianta: a parte é
