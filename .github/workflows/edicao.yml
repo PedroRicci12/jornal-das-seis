@@ -6,11 +6,19 @@ name: Edição diária
 # que só envia se a edição do dia ainda não saiu (--uma-por-dia).
 # Em UTC (revisão de 19/11): com `timezone`, nenhuma execução agendada rodou.
 # O Brasil não tem horário de verão desde 2019: 08:15 UTC = 05:15 em Brasília.
+# D-040 (21/11): em 20/11 o cron atrasou 8h45. O disparo principal passou a ser
+# externo (cron-job.org chama o workflow_dispatch às 05:30, com agendado=05:30);
+# os crons abaixo ficam como reserva.
 on:
   schedule:
     - cron: "15 8 * * *"
     - cron: "45 8 * * *"
   workflow_dispatch:
+    inputs:
+      agendado:
+        description: "Horário agendado em Brasília (HH:MM), só para medir o atraso"
+        required: false
+        type: string
 
 # Escrita só para gravar o estado na branch `estado` (D-021).
 permissions:
@@ -74,18 +82,24 @@ jobs:
           EMAIL_SENHA_APP: ${{ secrets.EMAIL_SENHA_APP }}
           EMAIL_DESTINO: ${{ secrets.EMAIL_DESTINO }}
           AGENDADO: ${{ github.event.schedule }}
+          # D-040: horário do disparo externo; só via env, nunca no texto do script
+          HORARIO: ${{ inputs.agendado }}
         run: |
-          opcoes="--confirmar --uma-por-dia --publico"
           # Medição do atraso: o cron está em UTC, o horário agendado em Brasília.
           case "$AGENDADO" in
             "15 8 * * *") agendado=05:15 ;;
             "45 8 * * *") agendado=05:45 ;;
             *) agendado="" ;;
           esac
+          # Disparo externo: só um HH:MM entra; qualquer outro valor é ignorado.
+          case "$HORARIO" in
+            [0-2][0-9]:[0-5][0-9]) agendado="$HORARIO" ;;
+          esac
           if [ -n "$agendado" ]; then
-            opcoes="$opcoes --agendado-para $agendado"
+            uv run --no-dev python -m jornal_das_seis enviar --confirmar --uma-por-dia --publico --agendado-para "$agendado"
+          else
+            uv run --no-dev python -m jornal_das_seis enviar --confirmar --uma-por-dia --publico
           fi
-          uv run --no-dev python -m jornal_das_seis enviar $opcoes
 
       # Só depois de uma entrega (o passo anterior sai com erro se nada chegou).
       - name: Gravar o estado

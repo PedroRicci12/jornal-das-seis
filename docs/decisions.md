@@ -321,3 +321,22 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Um link não é coleta nem reprodução, e não custa nada.
 - **Formato:** só o rótulo vai em itálico, para o WhatsApp não colar o `_` na URL.
 - **Futuro:** a Cazé TV pode ser buscada pela YouTube Data API, que é gratuita, recusa quando a cota acaba e tem `search.list` com `eventType=upcoming`. Isso exige uma chave criada pelo dono, uma política de privacidade e identificar o jogo pelo título da live, o que é frágil. Fica para depois da medição da Etapa 8, com plano próprio.
+
+## D-040 · Disparo externo às 05:30 pelo cron-job.org; crons do GitHub viram reserva (Etapa 8, 2026-11-21)
+- **Fato (20/11):** a primeira execução agendada em UTC (`15 8 * * *`, 05:15) **começou às 14:00**, com 8h45 de atraso. A reserva das 05:45 começou às 14:19 e terminou com "edição de hoje já entregue".
+  - A documentação do GitHub só diz que o `schedule` "pode atrasar" em alta carga, sem dizer quanto.
+  - Os 3 disparos manuais (`workflow_dispatch`, em 18 e 19/11) começaram no mesmo segundo em que foram pedidos.
+- **Escolha do dono:** o **cron-job.org** chama o `workflow_dispatch` todo dia às **05:30** de Brasília. Os crons do GitHub continuam como reserva, e o `--uma-por-dia` impede uma segunda edição.
+- **Fatos verificados na documentação oficial (21/11):**
+  - **cron-job.org:**
+    - "Absolutely free", financiado por doações. A página não fala em cartão nem em plano pago.
+    - POST com cabeçalhos e corpo livres. O agendamento tem `timezone`.
+    - Timeout de 30 s. O job é desativado depois de 25 falhas.
+    - **Não promete pontualidade.**
+  - **GitHub:** o endpoint é `POST /repos/{owner}/{repo}/actions/workflows/{workflow_id}/dispatches` (`ref` e `inputs`). O token fine-grained precisa da permissão **"Actions": write**.
+- **No workflow:** o input opcional `agendado` (`HH:MM`) entra só via `env` e só é usado se casar com `HH:MM`. O valor nunca é interpolado no script, para evitar injeção de comando. Ele serve apenas para medir o atraso do disparo externo.
+- **Token:** fica guardado no cron-job.org, que é um terceiro.
+  - Tem acesso só a este repositório e só à permissão Actions (escrita), com validade de 90 dias.
+  - Se vazar, permite disparar, cancelar ou apagar execuções. Não permite ler o código nem os segredos.
+  - Para revogar, basta apagar o token no GitHub.
+- **Se o cron-job.org falhar ou atrasar,** ou o token vencer: os crons do GitHub entregam mais tarde, e o cron-job.org avisa a falha por e-mail.
