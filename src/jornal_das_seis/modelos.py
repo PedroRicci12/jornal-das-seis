@@ -19,6 +19,7 @@ class Secao(StrEnum):
     SAO_PAULO = "sao_paulo"
     CIDADES = "cidades"
     ECONOMIA = "economia"
+    OFERTAS = "ofertas"  # D-042: criada pelo filtro de promoções, nunca por uma fonte
     FUTEBOL = "futebol"
 
 

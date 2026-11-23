@@ -10,7 +10,7 @@ from datetime import date
 from jornal_das_seis.coletores.base import ResultadoColeta
 from jornal_das_seis.deduplicacao import deduplicar
 from jornal_das_seis.estado import Estado
-from jornal_das_seis.filtros import remover_promocoes
+from jornal_das_seis.filtros import tratar_promocoes
 from jornal_das_seis.modelos import Item, Resumo
 from jornal_das_seis.montagem import (
     LIMITE_MENSAGEM,
@@ -40,8 +40,9 @@ def gerar_edicao(
     limite: int = LIMITE_MENSAGEM,
     por_secao: int = ITENS_POR_SECAO,
 ) -> Edicao:
-    # D-026: promoções saem antes da seleção, para não ocupar vagas da seção.
-    itens = selecionar(remover_promocoes(deduplicar(coleta.itens, estado)), por_secao)
+    # D-026/D-042: antes da seleção, a promoção brasileira vai para "Ofertas" (sem
+    # ocupar vaga da seção de origem) e a estrangeira ou sem sinal sai.
+    itens = selecionar(tratar_promocoes(deduplicar(coleta.itens, estado)), por_secao)
     # Só itens em modo "resumo" vão ao resumidor (D-010).
     resumos = {r.item_id: r for r in resumidor.resumir([i for i in itens if i.modo == "resumo"])}
     blocos = montar_blocos(

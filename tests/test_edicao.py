@@ -60,7 +60,8 @@ def test_segunda_execucao_com_o_estado_da_primeira_nao_repete():
     assert [i.id for i in segunda.itens] == ["id5"]  # só o que sobrou
 
 
-def test_promocao_sai_antes_da_selecao_e_nao_ocupa_vaga():
+def test_promocao_brasileira_vai_para_ofertas_e_nao_ocupa_vaga_da_secao():
+    """D-042: a oferta brasileira sai de Tecnologia e entra em "Ofertas", antes do Futebol."""
     coleta = ResultadoColeta(
         itens=[
             _item(1, secao=Secao.TECNOLOGIA, titulo="Monitores em promoção na Amazon"),
@@ -70,7 +71,35 @@ def test_promocao_sai_antes_da_selecao_e_nao_ocupa_vaga():
         ]
     )
     edicao = gerar_edicao(coleta, Estado(), ResumidorSemResumo(), HOJE)
-    assert [i.id for i in edicao.itens] == ["id2", "id3", "id4"]
+    assert [i.id for i in edicao.itens] == ["id2", "id3", "id4", "id1"]
+    assert [i.secao for i in edicao.itens][-1] == Secao.OFERTAS
+    texto = chr(10).join(edicao.mensagens)
+    assert texto.index("*Tecnologia*") < texto.index("*Ofertas (válidas no Brasil)*")
+
+
+def test_ofertas_nao_vao_ao_resumidor_e_sao_no_maximo_3():
+    class Espiao(ResumidorSemResumo):
+        recebidos: list = []
+
+        def resumir(self, itens):
+            Espiao.recebidos = list(itens)
+            return super().resumir(itens)
+
+    itens = [
+        _item(n, secao=Secao.COMPUTADORES, titulo=f"SSD {n} em promoção no Mercado Livre")
+        for n in range(1, 6)
+    ]
+    edicao = gerar_edicao(ResultadoColeta(itens=itens), Estado(), Espiao(), HOJE)
+    ofertas = [i for i in edicao.itens if i.secao == Secao.OFERTAS]
+    assert len(ofertas) == 3
+    assert all(i.secao != Secao.OFERTAS for i in Espiao.recebidos)
+
+
+def test_promocao_estrangeira_nao_entra():
+    coleta = ResultadoColeta(
+        itens=[_item(1, secao=Secao.COMPUTADORES, titulo="Save $50 on this keyboard at Amazon")]
+    )
+    assert gerar_edicao(coleta, Estado(), ResumidorSemResumo(), HOJE).itens == []
 
 
 def test_exportar_fontes_traz_so_itens_com_resumo_do_llm():

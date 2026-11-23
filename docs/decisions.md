@@ -350,3 +350,20 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - **Gemini:** **1 nova tentativa depois de 30 s** para erro temporário (HTTP 500, 502, 503, 504 ou falha de rede). Não vale para 429 (cota esgotada). Se a nova tentativa também falhar, a edição sai "(sem resumo)", como antes. Cada nova tentativa conta como mais 1 requisição, dentro da cota gratuita.
 - **Fora do escopo, por escolha do dono:** encurtar o futebol nos fins de semana. Em 21/11 foram 43 jogos em 4 partes.
 - **Privacidade:** o link e o número que o CallMeBot inclui no aviso não entram em nenhum arquivo nem log nosso. O aviso só aparece no WhatsApp.
+
+## D-042 · Seção "Ofertas" só com promoções válidas no Brasil (Etapa 8, 2026-11-22)
+- **Caso real (22/11):** passou a oferta estrangeira "Alienware … drops to $1,899 in Amazon Black Friday offer … deals". O filtro da D-026/D-034 não reconhecia ofertas em inglês sem o padrão "$N off".
+- **Escolha do dono:** promoção válida no Brasil fica e estrangeira sai. Isso **revisa a D-026 e a D-034**, que tiravam toda promoção.
+- **Onde a promoção brasileira aparece:** numa seção **"Ofertas (válidas no Brasil)"**, antes do Futebol.
+  - No máximo 3 itens, porque a seleção já limita a 3 por seção.
+  - Só título e link: o item vira modo "titulo" e nunca vai ao Gemini (D-010).
+  - Assim ela não ocupa vaga das notícias da seção de origem.
+- **Critério (`filtros.classificar_promocao`):**
+  - **É promoção:** as regras de antes, mais duas novas:
+    - sinal em inglês ("deal(s)", "offer", "drops to", "sale", "save", "off") junto com preço estrangeiro ou loja;
+    - preço em R$ junto com loja.
+  - **Estrangeira:** preço em `$`, `US$`, `£` ou `€` (o `R$` não conta), "$N off" ou "N% off", sinal em inglês ou link em seção de ofertas de site estrangeiro (`deals`, `gift-guides-seasonal-sales`). **Sai.**
+  - **Válida no Brasil:** não é estrangeira e tem preço em R$ **ou** cita loja que vende no Brasil (Amazon, Mercado Livre, Shopee, AliExpress, Magalu, KaBuM, Nuuvem, Steam, Americanas, Casas Bahia). **Vai para Ofertas.**
+  - **Sem sinal** (nem preço nem loja): **sai**, como antes.
+- **Notícia sobre preço continua notícia:** "Governo anuncia desconto na conta de luz", "Mega-Sena … R$ 45 milhões", "Ações da Amazon despencam 10%".
+- **Revisão:** se uma oferta estrangeira passar, ou uma brasileira sumir, o caso real vira teste e a regra é ajustada.
