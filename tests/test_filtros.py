@@ -2,7 +2,7 @@
 
 import pytest
 
-from jornal_das_seis.filtros import eh_promocao, remover_promocoes
+from jornal_das_seis.filtros import eh_promocao, tratar_promocoes
 from jornal_das_seis.modelos import Item, Secao
 
 
@@ -33,7 +33,7 @@ def test_noticias_legitimas_passam(titulo):
     assert not eh_promocao(titulo)
 
 
-def test_remover_promocoes_mantem_a_ordem():
+def test_tratar_promocoes_mantem_a_ordem():
     def item(n, titulo):
         return Item(
             id=str(n),
@@ -45,7 +45,9 @@ def test_remover_promocoes_mantem_a_ordem():
         )
 
     itens = [item(1, "Notícia boa"), item(2, "Cupom de desconto na Amazon"), item(3, "Outra boa")]
-    assert [i.id for i in remover_promocoes(itens)] == ["1", "3"]
+    tratados = tratar_promocoes(itens)
+    assert [i.id for i in tratados] == ["1", "2", "3"]  # D-042: a ordem se mantém
+    assert [i.secao for i in tratados] == [Secao.TECNOLOGIA, Secao.OFERTAS, Secao.TECNOLOGIA]
 
 
 # --- ampliação de 13/11: casos reais que passaram --------------------------------
@@ -109,3 +111,98 @@ def test_desconto_em_ingles_e_promocao(titulo):
 )
 def test_noticias_em_ingles_com_numeros_passam(titulo):
     assert not eh_promocao(titulo, "https://x.example/news/1")
+
+
+# --- D-042 (22/11): promoção válida no Brasil vira "Ofertas"; estrangeira sai -------
+
+TOMS = "https://www.tomshardware.com/desktops/gaming-pcs/x"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        (  # caso real de 22/11
+            "Alienware Aurora PC with RTX 5070, 32GB of RAM drops to $1,899 in Amazon Black "
+            "Friday offer — Core Ultra 7 equipped PC is one of the best value prebuilt deals",
+            TOMS,
+        ),
+        ("Save $50 on this mechanical keyboard", TOMS),
+        ("£20 off a gaming headset at Amazon UK", TOMS),
+        ("This €199 monitor deal is back", TOMS),
+        ("This 4K monitor is 25% off today", TOMS),
+        ("Smartwatch barato hoje", "https://x.example/deals/watch"),
+        ("Samsung SSD for US$ 79 at Amazon", TOMS),
+    ],
+)
+def test_promocao_estrangeira(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        # caso real de 20/11 (passou como notícia; agora é oferta brasileira)
+        "Assine 1 mês de EA Play por menos de R$ 6 no PlayStation, Xbox e Steam",
+        "Notebook X em oferta por R$ 2.999",
+        "SSD em promoção no Mercado Livre",
+        "Use este cupom de 10% na Shopee",
+        "Upgrade no setup: mouses gamer sem fio em promoção na Amazon",
+    ],
+)
+def test_promocao_valida_no_brasil(titulo):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, "https://www.adrenaline.com.br/games/x") == "brasil"
+
+
+def test_promocao_sem_preco_nem_loja_sai():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Jogos de Luta para PlayStation em oferta de Black Friday"
+    assert classificar_promocao(titulo, "https://x.example/games/1") == "sem_sinal"
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Governo anuncia desconto de 10% na conta de luz para famílias de baixa renda",
+        "Procon alerta para golpes em promoções falsas na Black Friday",
+        "Ações da Amazon despencam 10% após balanço",
+        "Mega-Sena acumula e prêmio vai para R$ 45 milhões",
+        "Polícia de SP investiga fraude de R$ 5 milhões",
+        "Intel cuts prices of its CPUs",
+        "Microsoft AI: Seven new world-class models at scalable price-performance",
+    ],
+)
+def test_noticias_continuam_noticias(titulo):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, "https://x.example/n/1") == "noticia"
+
+
+def test_tratar_promocoes_move_as_brasileiras_e_tira_as_outras():
+    from jornal_das_seis.filtros import tratar_promocoes
+
+    def item(n, titulo, link="https://x.example/n"):
+        return Item(
+            id=str(n),
+            secao=Secao.COMPUTADORES,
+            fonte="F",
+            titulo=titulo,
+            link=f"{link}/{n}",
+            trecho="trecho",
+            modo="resumo",
+        )
+
+    itens = [
+        item(1, "Notícia boa"),
+        item(2, "SSD em promoção no Mercado Livre"),
+        item(3, "Save $50 on this keyboard", "https://www.tomshardware.com/x"),
+        item(4, "Jogos em oferta de Black Friday"),
+    ]
+    resultado = tratar_promocoes(itens)
+    assert [i.id for i in resultado] == ["1", "2"]
+    assert resultado[0].secao == Secao.COMPUTADORES and resultado[0].modo == "resumo"
+    assert resultado[1].secao == Secao.OFERTAS and resultado[1].modo == "titulo"

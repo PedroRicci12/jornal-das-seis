@@ -34,6 +34,7 @@ NOMES_SECOES = {
     Secao.SAO_PAULO: "Estado de São Paulo",
     Secao.CIDADES: "Cidades",
     Secao.ECONOMIA: "Economia",
+    Secao.OFERTAS: "Ofertas (válidas no Brasil)",
     Secao.FUTEBOL: "Futebol",
 }
 DIAS = ["seg", "ter", "qua", "qui", "sex", "sáb", "dom"]

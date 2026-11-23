@@ -1,4 +1,8 @@
-"""Filtro de promoções (D-026, ampliado em 13/11): tira da edição posts de ofertas.
+"""Promoções (D-026, ampliado em 13/11 e 15/11; D-042 em 22/11).
+
+D-042: promoção válida no Brasil (preço em R$ ou loja que vende aqui) vai para a
+seção "Ofertas"; promoção estrangeira ($, US$, £, €, ofertas em inglês) ou sem
+nenhum sinal sai da edição. Notícia sobre preço continua notícia.
 
 Regra deliberadamente conservadora, para não derrubar notícia legítima sobre
 preços ("Governo anuncia desconto na conta de luz", "Procon alerta para
@@ -7,14 +11,17 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - as expressões "em oferta" / "em promoção" bastam;
 - palavra de promoção + nome de uma loja;
 - link numa seção de ofertas do site (ex.: /achados/ do Tecnoblog);
-- desconto em inglês no título: "$40 off", "25% off" (15/11).
+- desconto em inglês no título: "$40 off", "25% off" (15/11);
+- sinal de oferta em inglês com preço estrangeiro ou loja (22/11);
+- preço em R$ + nome de uma loja (22/11).
 """
 
 import re
+from typing import Literal
 from urllib.parse import urlsplit
 
 from jornal_das_seis.deduplicacao import normalizar_titulo
-from jornal_das_seis.modelos import Item
+from jornal_das_seis.modelos import Item, Secao
 
 RADICAIS_PROMOCAO = ("promoc", "ofert", "descont")
 # Só no singular: "golpes em promoções falsas" (Procon) é notícia, não oferta.
@@ -27,8 +34,14 @@ SECOES_DE_OFERTAS = (
     "cupons",
     "gift-guides-seasonal-sales",  # guias de compra do Tom's Hardware (14/11)
 )
+# Seções de oferta de sites estrangeiros: promoção que não vale no Brasil (D-042)
+SECOES_ESTRANGEIRAS = ("deals", "gift-guides-seasonal-sales")
 # Desconto em inglês, no título cru (a normalização tira "$" e "%"): "$40 off", "25% off"
 DESCONTO_EM_INGLES = re.compile(r"(\$\s?\d[\d.,]*|\d+(?:[.,]\d+)?\s?%)\s+off\b")
+# D-042: preço em reais x preço em moeda estrangeira ("R$" não conta como "$").
+PRECO_REAIS = re.compile(r"R\$\s?\d")
+PRECO_ESTRANGEIRO = re.compile(r"(?<![A-Za-z])(?:US\$|\$|£|€)\s?\d")
+SINAIS_EM_INGLES = re.compile(r"\b(?:deals?|offer|drops? to|sale|save|off)\b", re.IGNORECASE)
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -43,27 +56,66 @@ LOJAS = (
     "casas bahia",
 )
 
-
-def _secao_de_ofertas(link: str) -> bool:
-    partes = [p.lower() for p in urlsplit(link).path.split("/") if p]
-    return any(p in SECOES_DE_OFERTAS for p in partes)
+Classe = Literal["noticia", "brasil", "estrangeira", "sem_sinal"]
 
 
-def eh_promocao(titulo: str, link: str = "") -> bool:
-    texto = normalizar_titulo(titulo)
+def _partes_do_link(link: str) -> list[str]:
+    return [p.lower() for p in urlsplit(link).path.split("/") if p]
+
+
+def _promocao_em_portugues(texto: str, link: str, tem_loja: bool) -> bool:
+    """As regras de D-026/D-034 (título já normalizado)."""
     palavras = texto.split()
     if any(p.startswith("cupo") for p in palavras):  # cupom, cupons
         return True
     if any(f" {e} " in f" {texto} " for e in EXPRESSOES):
         return True
-    if link and _secao_de_ofertas(link):
-        return True
-    if DESCONTO_EM_INGLES.search(titulo.lower()):
+    if link and any(p in SECOES_DE_OFERTAS for p in _partes_do_link(link)):
         return True
     tem_promocao = any(p.startswith(RADICAIS_PROMOCAO) for p in palavras)
-    tem_loja = any(f" {loja} " in f" {texto} " for loja in LOJAS)
     return tem_promocao and tem_loja
 
 
-def remover_promocoes(itens: list[Item]) -> list[Item]:
-    return [i for i in itens if not eh_promocao(i.titulo, str(i.link))]
+def classificar_promocao(titulo: str, link: str = "") -> Classe:
+    texto = normalizar_titulo(titulo)
+    tem_loja = any(f" {loja} " in f" {texto} " for loja in LOJAS)
+    preco_br = bool(PRECO_REAIS.search(titulo))
+    preco_fora = bool(PRECO_ESTRANGEIRO.search(titulo))
+    sinal_en = bool(SINAIS_EM_INGLES.search(titulo))
+    secao_fora = bool(link) and any(p in SECOES_ESTRANGEIRAS for p in _partes_do_link(link))
+
+    promocao_estrangeira = (
+        bool(DESCONTO_EM_INGLES.search(titulo.lower()))
+        or (sinal_en and (preco_fora or tem_loja))
+        or (preco_fora and tem_loja)
+        or secao_fora
+    )
+    promocao = (
+        promocao_estrangeira
+        or _promocao_em_portugues(texto, link, tem_loja)
+        or (preco_br and tem_loja)
+    )
+    if not promocao:
+        return "noticia"
+    if promocao_estrangeira or preco_fora:
+        return "estrangeira"
+    if preco_br or tem_loja:
+        return "brasil"
+    return "sem_sinal"
+
+
+def eh_promocao(titulo: str, link: str = "") -> bool:
+    return classificar_promocao(titulo, link) != "noticia"
+
+
+def tratar_promocoes(itens: list[Item]) -> list[Item]:
+    """Notícia passa igual; promoção brasileira vira "Ofertas" (só título, nunca vai
+    ao LLM, D-010); promoção estrangeira ou sem sinal sai."""
+    resultado: list[Item] = []
+    for item in itens:
+        classe = classificar_promocao(item.titulo, str(item.link))
+        if classe == "noticia":
+            resultado.append(item)
+        elif classe == "brasil":
+            resultado.append(item.model_copy(update={"secao": Secao.OFERTAS, "modo": "titulo"}))
+    return resultado
