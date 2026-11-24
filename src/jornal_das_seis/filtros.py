@@ -41,7 +41,13 @@ DESCONTO_EM_INGLES = re.compile(r"(\$\s?\d[\d.,]*|\d+(?:[.,]\d+)?\s?%)\s+off\b")
 # D-042: preço em reais x preço em moeda estrangeira ("R$" não conta como "$").
 PRECO_REAIS = re.compile(r"R\$\s?\d")
 PRECO_ESTRANGEIRO = re.compile(r"(?<![A-Za-z])(?:US\$|\$|£|€)\s?\d")
-SINAIS_EM_INGLES = re.compile(r"\b(?:deals?|offer|drops? to|sale|save|off)\b", re.IGNORECASE)
+SINAIS_EM_INGLES = re.compile(
+    r"\b(?:deals?|offer|drops? to|sale|save|off"
+    r"|discount(?:s|ed)?|price cut|lowest price|cheapest)\b",
+    re.IGNORECASE,
+)
+# 23/11: o Tom's Hardware escreve "$50" como "usd50" no link ("discounted-by-usd50").
+PRECO_USD_NO_LINK = re.compile(r"(?:^|[-/])usd\d")
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -80,7 +86,9 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
     texto = normalizar_titulo(titulo)
     tem_loja = any(f" {loja} " in f" {texto} " for loja in LOJAS)
     preco_br = bool(PRECO_REAIS.search(titulo))
-    preco_fora = bool(PRECO_ESTRANGEIRO.search(titulo))
+    preco_fora = bool(PRECO_ESTRANGEIRO.search(titulo)) or bool(
+        link and PRECO_USD_NO_LINK.search(urlsplit(link).path.lower())
+    )
     sinal_en = bool(SINAIS_EM_INGLES.search(titulo))
     secao_fora = bool(link) and any(p in SECOES_ESTRANGEIRAS for p in _partes_do_link(link))
 
