@@ -220,3 +220,12 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
 | E5 | `D’Or, que (x)` | passou |
 
 - **Conclusão:** só é barrado o apóstrofo seguido de "Or" e de `(`, com no máximo espaço ou travessão entre eles (D3 e D6, com 403). Os colchetes passam, e essa vira a troca no canal (D-038).
+
+## Contador "messages left" (23/11/2026)
+- **Fato:** na edição de 23/11, o CallMeBot acrescentou a cada parte, além do aviso "I need your support" (que aparece desde 21/11), a linha "You have N messages left". O contador caiu de 20 para 13 ao longo das 10 partes. Ele não aparecia nas partes 1 e 2, que chegaram juntas na mesma mensagem.
+- **Documentação oficial** (lida em 23/11):
+  - o artigo da API do WhatsApp diz só "The Free API is only for personal use";
+  - nenhuma página lida fala de cota de mensagens, explica o contador ou diz o que acontece quando ele chega a 0.
+- **A verificar em 24/11:** se o contador começar de novo perto de 22, a cota é diária e as ~10 partes da edição cabem nela. Se continuar caindo a partir de 13, é um total, e precisamos de outra solução.
+- **Se chegar a 0:** o WhatsApp deve recusar ou pôr na fila, e a reserva (D-036/D-038) leva a edição completa ao Telegram.
+- O link e o número que vêm no aviso não entram em nenhum arquivo.

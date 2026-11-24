@@ -367,3 +367,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - **Sem sinal** (nem preço nem loja): **sai**, como antes.
 - **Notícia sobre preço continua notícia:** "Governo anuncia desconto na conta de luz", "Mega-Sena … R$ 45 milhões", "Ações da Amazon despencam 10%".
 - **Revisão:** se uma oferta estrangeira passar, ou uma brasileira sumir, o caso real vira teste e a regra é ajustada.
+- **Revisão (23/11):** passou a oferta estrangeira "Corsair’s tiny Xeneon Edge … discounted by $50", do Tom's Hardware.
+  - Novos sinais em inglês: "discount(s/ed)", "price cut", "lowest price" e "cheapest". Eles continuam valendo só com preço estrangeiro ou loja.
+  - Um preço em USD no link (`usd50`, como o Tom's Hardware escreve "$50") também conta como preço estrangeiro.
+  - Notícias como "AMD discontinues…", "Nvidia stock drops 5%…" e um link com `usd50-million` sem sinal de oferta continuam notícias.

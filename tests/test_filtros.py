@@ -206,3 +206,45 @@ def test_tratar_promocoes_move_as_brasileiras_e_tira_as_outras():
     assert [i.id for i in resultado] == ["1", "2"]
     assert resultado[0].secao == Secao.COMPUTADORES and resultado[0].modo == "resumo"
     assert resultado[1].secao == Secao.OFERTAS and resultado[1].modo == "titulo"
+
+
+# --- 23/11: "discounted by $50" e preço em USD no link (revisão da D-042) ------------
+
+
+def test_caso_real_de_23_11_e_estrangeira():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Corsair’s tiny Xeneon Edge PC touchscreen discounted by $50 in all five colors"
+    link = (
+        "https://www.tomshardware.com/pc-components/corsairs-tiny-xeneon-edge-pc-touchscreen-"
+        "discounted-by-usd50-in-all-five-colors-14-5-inch-lcd-touchscreen-drops-to-usd199-99"
+    )
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        ("Monitor discounted to $199", "https://x.example/news/1"),
+        ("Gaming mouse hits lowest price ever", "https://x.example/pc/mouse-lowest-price-usd29"),
+    ],
+)
+def test_outros_descontos_estrangeiros(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        ("Nvidia stock drops 5% after earnings", "https://x.example/tech-industry/nvidia-stock"),
+        ("AMD discontinues old chipset", "https://x.example/pc/amd-chipset"),
+        ("Intel cuts prices of its CPUs", "https://x.example/pc/intel"),
+        ("Startup raises funding", "https://x.example/business/startup-raises-usd50-million"),
+    ],
+)
+def test_noticias_com_numeros_ou_palavras_parecidas_continuam_noticias(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "noticia"

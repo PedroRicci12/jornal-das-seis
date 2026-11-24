@@ -20,6 +20,7 @@ O workflow `edicao.yml` roda às 05:15, com uma reserva às 05:45, em Brasília.
 | 21/11 | 05:30 (disparo externo, cron-job.org) | 0 min | 05:39 | 05:32 a 05:39 (14 mensagens) | WhatsApp 16/16 | Gemini com HTTP 503 (10 sem resumo); Agência Câmara fora do ar; 43 jogos; o CallMeBot acrescentou um aviso próprio em 3 partes (D-041) |
 | 21/11 | 05:15 e 05:45 (cron UTC, reserva) | 477 e 459 min | — | — | — | as duas viram "edição de hoje já entregue" |
 | 22/11 | 05:30 (disparo externo) | 0 min | 05:37 | 05:31 a 05:38 (13 mensagens) | WhatsApp 14/14 | sem IA (nada novo); o CallMeBot pôs o aviso próprio nas 14 partes e o limite de 640 evitou cortes; 60 jogos; passou 1 oferta estrangeira (D-042); reservas do GitHub às 13:20 e 13:39 pularam |
+| 23/11 | 05:30 (disparo externo) | 0 min | 05:35 | 05:32 a 05:35 (6 mensagens) | WhatsApp 10/10 | Ofertas com 3 itens brasileiros; passou 1 oferta estrangeira (corrigida, revisão da D-042); o CallMeBot passou a mostrar "messages left" (de 20 a 13 nas 10 partes) |
 
 ## Conclusão
 Preenchida depois dos 14 dias: atraso típico e máximo, dias em que a reserva entrou e se 05:15 pode mudar.
