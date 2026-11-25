@@ -13,7 +13,9 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - link numa seção de ofertas do site (ex.: /achados/ do Tecnoblog);
 - desconto em inglês no título: "$40 off", "25% off" (15/11);
 - sinal de oferta em inglês com preço estrangeiro ou loja (22/11);
-- preço em R$ + nome de uma loja (22/11).
+- preço em R$ + nome de uma loja (22/11);
+- "discounted", "price cut" etc. e preço em USD no link ("usd50") (23/11);
+- "grab"/"snag" e "N-percent-off" no link (24/11).
 """
 
 import re
@@ -43,11 +45,13 @@ PRECO_REAIS = re.compile(r"R\$\s?\d")
 PRECO_ESTRANGEIRO = re.compile(r"(?<![A-Za-z])(?:US\$|\$|£|€)\s?\d")
 SINAIS_EM_INGLES = re.compile(
     r"\b(?:deals?|offer|drops? to|sale|save|off"
-    r"|discount(?:s|ed)?|price cut|lowest price|cheapest)\b",
+    r"|discount(?:s|ed)?|price cut|lowest price|cheapest|grab|snag)\b",
     re.IGNORECASE,
 )
 # 23/11: o Tom's Hardware escreve "$50" como "usd50" no link ("discounted-by-usd50").
 PRECO_USD_NO_LINK = re.compile(r"(?:^|[-/])usd\d")
+# 24/11: o desconto às vezes só aparece no link ("router-is-55-percent-off").
+DESCONTO_NO_LINK = re.compile(r"\d+-percent-off\b|usd\d+-off\b")
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -85,11 +89,10 @@ def _promocao_em_portugues(texto: str, link: str, tem_loja: bool) -> bool:
 def classificar_promocao(titulo: str, link: str = "") -> Classe:
     texto = normalizar_titulo(titulo)
     tem_loja = any(f" {loja} " in f" {texto} " for loja in LOJAS)
+    caminho = urlsplit(link).path.lower() if link else ""
     preco_br = bool(PRECO_REAIS.search(titulo))
-    preco_fora = bool(PRECO_ESTRANGEIRO.search(titulo)) or bool(
-        link and PRECO_USD_NO_LINK.search(urlsplit(link).path.lower())
-    )
-    sinal_en = bool(SINAIS_EM_INGLES.search(titulo))
+    preco_fora = bool(PRECO_ESTRANGEIRO.search(titulo) or PRECO_USD_NO_LINK.search(caminho))
+    sinal_en = bool(SINAIS_EM_INGLES.search(titulo) or DESCONTO_NO_LINK.search(caminho))
     secao_fora = bool(link) and any(p in SECOES_ESTRANGEIRAS for p in _partes_do_link(link))
 
     promocao_estrangeira = (

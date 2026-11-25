@@ -248,3 +248,44 @@ def test_noticias_com_numeros_ou_palavras_parecidas_continuam_noticias(titulo, l
     from jornal_das_seis.filtros import classificar_promocao
 
     assert classificar_promocao(titulo, link) == "noticia"
+
+
+# --- 24/11: "Grab … for less than $90" e "N-percent-off" no link (revisão da D-042) ---
+
+
+def test_caso_real_de_24_11_e_estrangeira():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Grab a TP-Link tri-band Wi-Fi 7 router for less than $90"
+    link = (
+        "https://www.tomshardware.com/networking/routers/grab-a-speedy-tp-link-tri-band-wi-fi-7-"
+        "router-for-less-than-usd90-archer-be9500-router-is-55-percent-off-sports-10-gbe-wan-and-"
+        "two-2-5-gbe-lan-ports"
+    )
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        ("Snag this SSD for $59", "https://x.example/news/1"),
+        ("TP-Link router for $90", "https://x.example/net/archer-router-is-55-percent-off"),
+    ],
+)
+def test_grab_snag_e_desconto_no_link_sao_estrangeiros(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        ("Startup valued at less than $1 billion", "https://x.example/business/startup"),
+        ("Hackers grab data of 2 million users", "https://x.example/security/hackers"),
+    ],
+)
+def test_less_than_e_grab_sem_preco_continuam_noticias(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "noticia"
