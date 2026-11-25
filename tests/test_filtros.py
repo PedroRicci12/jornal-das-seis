@@ -289,3 +289,24 @@ def test_less_than_e_grab_sem_preco_continuam_noticias(titulo, link):
     from jornal_das_seis.filtros import classificar_promocao
 
     assert classificar_promocao(titulo, link) == "noticia"
+
+
+# --- 25/11: sinal de oferta no título + desconto no link, sem preço nem loja ---------
+
+
+def test_caso_real_de_25_11_e_estrangeira():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Here are the best OLED gaming monitor deals you can snag for Black Friday 2026"
+    link = (
+        "https://www.tomshardware.com/monitors/gaming-monitors/here-are-the-best-oled-gaming-"
+        "monitor-deals-you-can-snag-for-black-friday-beautiful-monitors-up-to-39-percent-off"
+    )
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+def test_sinal_no_titulo_sem_desconto_no_link_continua_noticia():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Nvidia deals with export rules in new filing"
+    assert classificar_promocao(titulo, "https://x.example/tech-industry/nvidia") == "noticia"

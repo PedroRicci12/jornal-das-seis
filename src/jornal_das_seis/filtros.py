@@ -15,7 +15,8 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - sinal de oferta em inglês com preço estrangeiro ou loja (22/11);
 - preço em R$ + nome de uma loja (22/11);
 - "discounted", "price cut" etc. e preço em USD no link ("usd50") (23/11);
-- "grab"/"snag" e "N-percent-off" no link (24/11).
+- "grab"/"snag" e "N-percent-off" no link (24/11);
+- sinal de oferta em inglês no título + desconto no link, mesmo sem preço (25/11).
 """
 
 import re
@@ -92,13 +93,16 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
     caminho = urlsplit(link).path.lower() if link else ""
     preco_br = bool(PRECO_REAIS.search(titulo))
     preco_fora = bool(PRECO_ESTRANGEIRO.search(titulo) or PRECO_USD_NO_LINK.search(caminho))
-    sinal_en = bool(SINAIS_EM_INGLES.search(titulo) or DESCONTO_NO_LINK.search(caminho))
+    sinal_titulo = bool(SINAIS_EM_INGLES.search(titulo))
+    desconto_link = bool(DESCONTO_NO_LINK.search(caminho))
+    sinal_en = sinal_titulo or desconto_link
     secao_fora = bool(link) and any(p in SECOES_ESTRANGEIRAS for p in _partes_do_link(link))
 
     promocao_estrangeira = (
         bool(DESCONTO_EM_INGLES.search(titulo.lower()))
         or (sinal_en and (preco_fora or tem_loja))
         or (preco_fora and tem_loja)
+        or (sinal_titulo and desconto_link)  # 25/11: "deals … snag" + "39-percent-off"
         or secao_fora
     )
     promocao = (

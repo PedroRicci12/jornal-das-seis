@@ -375,3 +375,20 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - "grab" e "snag" viram sinais em inglês, e um desconto no link (`55-percent-off`, `usd20-off`) também conta como sinal. Continuam valendo só com preço estrangeiro ou loja.
   - "less than" e "under" ficaram de fora de propósito: derrubariam notícias como "valued at less than $1 billion".
   - "Hackers grab data…" (sem preço) continua notícia.
+- **Revisão (25/11):** passou "Here are the best OLED gaming monitor deals you can snag for Black Friday 2026", com link `…up-to-39-percent-off`, sem preço nem loja.
+  - Sinal de oferta em inglês no título **e** desconto no link, juntos, bastam para ser estrangeira.
+  - "Nvidia deals with export rules…" (sinal no título, link sem desconto) continua notícia.
+
+## D-043 · WhatsApp sem cota: "Message not sent" leva a edição ao Telegram (Etapa 8, 2026-11-25)
+- **Fato (25/11):** o contador do CallMeBot ("You have N messages left", que apareceu em 23/11) chegou a 0.
+  - O CallMeBot respondeu **HTTP 200** às 13 partes, mas só a parte 1 chegou.
+  - O código considerou a edição entregue e não tentou o Telegram. As reservas das 05:15 e 05:45 pularam por "já entregue".
+  - O dono recebeu a edição só às 16:22, num reenvio manual pelo Telegram.
+- **Sonda (25/11, rodada pelo dono):** 1 mensagem com o contador em 0. Resposta HTTP 200, e o corpo termina com "**Message not sent**", depois de "You have 0 messages left" e de um convite para assinar ("subscribe … to continue using CallMeBot").
+- **Escolha do dono:** o WhatsApp continua como canal principal; quando as mensagens não chegam, o Telegram recebe a edição completa.
+- **No código:** `canais/callmebot.py` procura "Message not sent" no corpo de um 200/210 e, se achar, gera `ErroDeEnvio` sem status.
+  - A entrega trata isso como falha comum (não é conteúdo barrado, D-036): o WhatsApp para, e o Telegram recebe a edição completa com o aviso "WhatsApp falhou na parte X/N (whatsapp: sem cota no CallMeBot …)".
+  - "You have 0 messages left" sozinho **não** é falha: a última mensagem da cota chega com esse aviso.
+  - O corpo continua fora da mensagem de erro e dos logs, porque repete o telefone.
+- **Limite:** o CallMeBot não confirma entrega. Se um dia ele deixar de entregar sem escrever "Message not sent", a falha volta a ser silenciosa.
+- **Custo zero:** a cota é um total e o próprio CallMeBot convida a assinar para continuar. Assinar não é opção (regra de custo zero); enquanto a cota não voltar, a edição chega pelo Telegram.
