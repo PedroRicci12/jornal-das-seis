@@ -227,5 +227,7 @@ O CallMeBot entrega no máximo **768 caracteres** (pontos de código Unicode, co
   - o artigo da API do WhatsApp diz só "The Free API is only for personal use";
   - nenhuma página lida fala de cota de mensagens, explica o contador ou diz o que acontece quando ele chega a 0.
 - **A verificar em 24/11:** se o contador começar de novo perto de 22, a cota é diária e as ~10 partes da edição cabem nela. Se continuar caindo a partir de 13, é um total, e precisamos de outra solução.
+- **Resultado de 24/11: é um total.** O contador começou em 12 (ontem terminou em 13) e caiu 1 por parte até 1, ao fim das 12 partes. Não voltou a encher de um dia para o outro. Lidas de novo em 24/11, a página da API e a página inicial do CallMeBot continuam sem falar de limite; a página inicial diz que o serviço é um projeto pessoal mantido por doações (doar quebraria a regra de custo zero). Próximo passo do dono: perguntar ao autor (@callmebot_com, contato indicado na página da API) se o contador volta a encher.
+- **Ainda não sabemos** o que o CallMeBot responde quando o contador chega a 0. Se vier erro HTTP, o código já leva a edição completa ao Telegram. Se vier 200 sem entregar, a falha seria silenciosa: a conferir em 25/11.
 - **Se chegar a 0:** o WhatsApp deve recusar ou pôr na fila, e a reserva (D-036/D-038) leva a edição completa ao Telegram.
 - O link e o número que vêm no aviso não entram em nenhum arquivo.

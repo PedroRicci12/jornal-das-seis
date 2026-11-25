@@ -371,3 +371,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Novos sinais em inglês: "discount(s/ed)", "price cut", "lowest price" e "cheapest". Eles continuam valendo só com preço estrangeiro ou loja.
   - Um preço em USD no link (`usd50`, como o Tom's Hardware escreve "$50") também conta como preço estrangeiro.
   - Notícias como "AMD discontinues…", "Nvidia stock drops 5%…" e um link com `usd50-million` sem sinal de oferta continuam notícias.
+- **Revisão (24/11):** passou "Grab a TP-Link tri-band Wi-Fi 7 router for less than $90", também do Tom's Hardware.
+  - "grab" e "snag" viram sinais em inglês, e um desconto no link (`55-percent-off`, `usd20-off`) também conta como sinal. Continuam valendo só com preço estrangeiro ou loja.
+  - "less than" e "under" ficaram de fora de propósito: derrubariam notícias como "valued at less than $1 billion".
+  - "Hackers grab data…" (sem preço) continua notícia.
