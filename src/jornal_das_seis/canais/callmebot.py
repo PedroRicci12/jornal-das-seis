@@ -33,6 +33,11 @@ _LINK = re.compile(r"(https?://\S+)")
 # o filtro lê "’Or (" como "'or (" de injeção de SQL. Os parênteses viram
 # colchetes (forma testada). "and" não foi testado: protegido por precaução.
 _APOSTROFO_OR = re.compile(r"’(or|and)(\s*[–-]?\s*)\(([^()\n]*)\)", re.IGNORECASE)
+# D-043 (25/11): com o contador zerado, o CallMeBot responde HTTP 200 mas não
+# envia; o corpo termina em "<b>Message not sent</b>" (sonda de 25/11). O aviso
+# "You have 0 messages left" sozinho não basta: a última mensagem da cota chega
+# com ele.
+_NAO_ENVIADA = re.compile(r"message\s+not\s+sent", re.IGNORECASE)
 
 
 def _proteger_trecho(trecho: str) -> str:
@@ -79,8 +84,14 @@ class CanalCallMeBot:
                 detalhe=resposta.text[:TAMANHO_DETALHE],
                 status=resposta.status_code,
             )
-        # Guardado (não registrado) para descobrir se o CallMeBot responde 200
-        # mesmo quando algo deu errado.
+        if _NAO_ENVIADA.search(resposta.text):
+            # Sem status: não é conteúdo barrado (403), então a entrega para o
+            # WhatsApp e leva a edição completa ao Telegram, com aviso.
+            raise ErroDeEnvio(
+                "whatsapp: sem cota no CallMeBot (mensagem não enviada)",
+                detalhe=resposta.text[:TAMANHO_DETALHE],
+            )
+        # Guardado (não registrado) para diagnóstico.
         return ResultadoEnvio(
             canal=self.nome,
             detalhe=resposta.text[:TAMANHO_DETALHE],

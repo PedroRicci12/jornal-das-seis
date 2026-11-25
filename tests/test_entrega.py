@@ -548,3 +548,20 @@ def test_fila_sem_reserva_disponivel_conta_como_entrega_parcial_do_whatsapp(tmp_
 def test_sem_fila_na_fila_e_zero():
     whatsapp, telegram, _ = _canais()
     assert entregar(_blocos(), [whatsapp, telegram], esperar=lambda s: None).na_fila == 0
+
+
+def test_whatsapp_sem_cota_leva_a_edicao_completa_ao_telegram_com_aviso():
+    # D-043 (25/11): o CallMeBot zerou e respondeu 200 com "Message not sent".
+    motivo = "sem cota no CallMeBot (mensagem não enviada)"
+    whatsapp = CanalFalso("whatsapp", 700, falha_na_parte=2, motivo=motivo)
+    _, telegram, email = _canais()
+    resultado = entregar(_blocos(), [whatsapp, telegram, email], esperar=lambda s: None)
+
+    assert resultado.canal == "telegram"
+    assert len(whatsapp.recebidas) == 1
+    assert telegram.recebidas[0].startswith("⚠️ WhatsApp falhou na parte 2/")
+    assert motivo in telegram.recebidas[0]
+    texto = "\n".join(telegram.recebidas)
+    for i in range(12):
+        assert f"https://x.example/{i}" in texto
+    assert email.recebidas == []

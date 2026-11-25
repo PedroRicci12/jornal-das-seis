@@ -22,6 +22,7 @@ O workflow `edicao.yml` roda às 05:15, com uma reserva às 05:45, em Brasília.
 | 22/11 | 05:30 (disparo externo) | 0 min | 05:37 | 05:31 a 05:38 (13 mensagens) | WhatsApp 14/14 | sem IA (nada novo); o CallMeBot pôs o aviso próprio nas 14 partes e o limite de 640 evitou cortes; 60 jogos; passou 1 oferta estrangeira (D-042); reservas do GitHub às 13:20 e 13:39 pularam |
 | 23/11 | 05:30 (disparo externo) | 0 min | 05:35 | 05:32 a 05:35 (6 mensagens) | WhatsApp 10/10 | Ofertas com 3 itens brasileiros; passou 1 oferta estrangeira (corrigida, revisão da D-042); o CallMeBot passou a mostrar "messages left" (de 20 a 13 nas 10 partes) |
 | 24/11 | 05:30 (disparo externo) | 0 min | 05:36 | 05:31 a 05:37 (9 mensagens) | WhatsApp 12/12 | Ofertas com 3 itens brasileiros; passou 1 oferta estrangeira ("Grab … for less than $90", corrigida, revisão da D-042); contador do CallMeBot de 12 a 1, é um total; as reservas das 05:15 e 05:45 rodaram com ~11 h de atraso e só registraram "já entregue" |
+| 25/11 | 05:30 (disparo externo) | 0 min | 05:37 | 05:32 (só a parte 1) | WhatsApp 1/13 (as 13 com HTTP 200; contador do CallMeBot em 0) | falha silenciosa: nenhuma reserva acionada; edição enviada à mão pelo Telegram às 16:22 (2 mensagens); Agência Câmara fora do ar; corrigido na D-043 |
 
 ## Conclusão
 Preenchida depois dos 14 dias: atraso típico e máximo, dias em que a reserva entrou e se 05:15 pode mudar.

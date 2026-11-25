@@ -6,6 +6,7 @@ eles não vazam em mensagens de erro.
 
 import io
 import json
+from pathlib import Path
 
 import httpx
 import pytest
@@ -315,3 +316,27 @@ def test_protecao_nao_mexe_onde_as_sondas_passaram(texto):
     from jornal_das_seis.canais.callmebot import proteger_padroes_barrados
 
     assert proteger_padroes_barrados(texto) == texto
+
+
+# --- D-043 (25/11): sem cota, o CallMeBot responde 200 com "Message not sent" --------
+
+# Corpo real da sonda de 25/11, com telefone fictício no lugar do verdadeiro.
+CORPO_SEM_COTA = (Path(__file__).parent / "fixtures" / "callmebot" / "sem_cota.html").read_text(
+    encoding="utf-8"
+)
+
+
+def test_callmebot_200_com_message_not_sent_vira_erro_sem_segredos():
+    with pytest.raises(ErroDeEnvio) as exc:
+        _callmebot(lambda request: httpx.Response(200, text=CORPO_SEM_COTA)).enviar("oi")
+    assert str(exc.value) == "whatsapp: sem cota no CallMeBot (mensagem não enviada)"
+    assert exc.value.status is None
+    _sem_segredos(str(exc.value))
+    _sem_segredos(repr(exc.value))
+
+
+def test_callmebot_aviso_de_0_restantes_sozinho_nao_e_erro():
+    # Em 25/11 a parte 1 chegou com "You have 0 messages left": a última da cota.
+    corpo = '<p style="color:red">You have <b>0</b> messages left.</p>'
+    resultado = _callmebot(lambda request: httpx.Response(200, text=corpo)).enviar("oi")
+    assert resultado.canal == "whatsapp"
