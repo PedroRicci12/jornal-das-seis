@@ -20,12 +20,12 @@ Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em n
 
 ## Como funciona
 ```
-GitHub Actions (cron 05:30, America/Sao_Paulo)
+GitHub Actions (disparo 05:50 pelo cron-job.org; reserva no cron do GitHub)
   → coletores por fonte (RSS e APIs públicas)
   → normalização (Pydantic) → deduplicação contra o estado
   → resumo (Gemini Flash-Lite, plano gratuito; sem cota → trecho da fonte)
   → montagem por seção
-  → envio às 06:00: WhatsApp (CallMeBot) → reserva: Telegram → e-mail
+  → entrega até 06:00: WhatsApp (CallMeBot) → reserva: Telegram → e-mail
 ```
 - **Resumidor** e **Canal** são interfaces (`typing.Protocol`); as implementações são trocáveis e testadas com fakes.
 - O resumo só pode usar o texto da fonte, e a saída é validada com Pydantic. Haverá um teste de fidelidade numa amostra fixa de notícias.

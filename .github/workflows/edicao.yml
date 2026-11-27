@@ -7,12 +7,15 @@ name: Edição diária
 # Em UTC (revisão de 19/11): com `timezone`, nenhuma execução agendada rodou.
 # O Brasil não tem horário de verão desde 2019: 08:15 UTC = 05:15 em Brasília.
 # D-040 (21/11): em 20/11 o cron atrasou 8h45. O disparo principal passou a ser
-# externo (cron-job.org chama o workflow_dispatch às 05:30, com agendado=05:30);
+# externo (cron-job.org chama o workflow_dispatch, com agendado=HH:MM);
 # os crons abaixo ficam como reserva.
+# Revisão de 27/11: pelo Telegram a entrega leva menos de 1 min, então o disparo
+# passou para 05:50 (chega ~05:51). As reservas ficam DEPOIS dele, às 06:00 e
+# 06:20 (09:00 e 09:20 UTC), para nunca saírem antes do horário principal.
 on:
   schedule:
-    - cron: "15 8 * * *"
-    - cron: "45 8 * * *"
+    - cron: "0 9 * * *"
+    - cron: "20 9 * * *"
   workflow_dispatch:
     inputs:
       agendado:
@@ -24,8 +27,8 @@ on:
 permissions:
   contents: write
 
-# Uma execução por vez, sem cancelar a outra: se a das 05:15 atrasar até a
-# das 05:45, a reserva espera e depois vê a edição já registrada.
+# Uma execução por vez, sem cancelar a outra: se o disparo principal ainda estiver
+# rodando quando uma reserva começar, ela espera e depois vê a edição já registrada.
 concurrency:
   group: edicao
   cancel-in-progress: false
@@ -87,8 +90,8 @@ jobs:
         run: |
           # Medição do atraso: o cron está em UTC, o horário agendado em Brasília.
           case "$AGENDADO" in
-            "15 8 * * *") agendado=05:15 ;;
-            "45 8 * * *") agendado=05:45 ;;
+            "0 9 * * *") agendado=06:00 ;;
+            "20 9 * * *") agendado=06:20 ;;
             *) agendado="" ;;
           esac
           # Disparo externo: só um HH:MM entra; qualquer outro valor é ignorado.
