@@ -26,7 +26,7 @@ class Estado(BaseModel):
     links: dict[str, date] = {}  # id do item (hash do link canônico) -> data do envio
     titulos: dict[str, date] = {}  # hash do título normalizado -> data do envio
     # D-037: data (Brasília) da última edição entregue. A execução de reserva
-    # do workflow (05:45) usa isto para não mandar a mesma edição duas vezes.
+    # do workflow usa isto para não mandar a mesma edição duas vezes.
     ultima_edicao: date | None = None
 
     @classmethod

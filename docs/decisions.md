@@ -340,6 +340,10 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Se vazar, permite disparar, cancelar ou apagar execuções. Não permite ler o código nem os segredos.
   - Para revogar, basta apagar o token no GitHub.
 - **Se o cron-job.org falhar ou atrasar,** ou o token vencer: os crons do GitHub entregam mais tarde, e o cron-job.org avisa a falha por e-mail.
+- **Revisão (27/11): disparo às 05:50.** Desde 25/11 a edição vai pelo Telegram (D-043) e leva menos de 1 min (26/11: 31 s; 27/11: 41 s), então chegava por volta de 05:31.
+  - **Escolha do dono:** o cron-job.org dispara às **05:50** (corpo `{"ref":"main","inputs":{"agendado":"05:50"}}`). A edição chega por volta de 05:51, com ~9 min de folga para a nova tentativa do Gemini (30 s) e a reserva do Telegram para o e-mail.
+  - **Alternativas descartadas:** 05:57 (qualquer atraso passa das 06:00); disparar às 05:30 e esperar até 06:00 (a espera ociosa que o dono já tinha descartado na D-037).
+  - **As reservas do GitHub vão para depois do principal:** `0 9` e `20 9` UTC, 06:00 e 06:20 em Brasília. Antes estavam às 05:15 e 05:45: se rodassem na hora certa, a edição sairia antes do disparo principal.
 
 ## D-041 · Limite de 640 por mensagem e nova tentativa no Gemini (Etapa 8, 2026-11-21)
 - **Dados (21/11, primeira edição pelo disparo externo):** começou às 05:30 em ponto e chegou entre 05:32 e 05:39, com 16 partes.

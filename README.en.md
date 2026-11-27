@@ -22,12 +22,12 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 
 ## How it works
 ```
-GitHub Actions (cron 05:30, America/Sao_Paulo)
+GitHub Actions (triggered at 05:50 by cron-job.org; GitHub cron as backup)
   → one collector per source (RSS and public APIs)
   → normalization (Pydantic) → deduplication against stored state
   → summary (Gemini Flash-Lite, free tier; no quota left → source excerpt)
   → assembly by section
-  → delivery at 06:00: WhatsApp (CallMeBot) → fallback: Telegram → e-mail
+  → delivered by 06:00: WhatsApp (CallMeBot) → fallback: Telegram → e-mail
 ```
 - **Summarizer** (`Resumidor`) and **Channel** (`Canal`) are interfaces (`typing.Protocol`); implementations are swappable and tested with fakes.
 - Summaries may only use the source text, and the output is validated with Pydantic. A faithfulness test on a fixed sample of news is planned.

@@ -129,7 +129,7 @@ def enviar(
     if agendado_para:
         log.info(atraso_de_inicio(agendado_para, agora))
     if uma_por_dia and Estado.carregar(caminho_estado).ja_saiu_hoje(hoje):
-        # Execução de reserva (05:45) depois de uma entrega bem-sucedida: nada a fazer.
+        # Execução de reserva depois de uma entrega bem-sucedida: nada a fazer.
         log.info("edição de hoje já entregue (%s); nada a fazer", f"{hoje:%d/%m/%Y}")
         return 0
 
