@@ -160,8 +160,10 @@ def test_promocao_valida_no_brasil(titulo):
 def test_promocao_sem_preco_nem_loja_sai():
     from jornal_das_seis.filtros import classificar_promocao
 
-    titulo = "Jogos de Luta para PlayStation em oferta de Black Friday"
-    assert classificar_promocao(titulo, "https://x.example/games/1") == "sem_sinal"
+    # 27/11: "oferta de Black Friday" passou a valer como brasileira (revisão da D-042).
+    assert classificar_promocao("Fones com preço baixo", "https://x.example/ofertas/fones") == (
+        "sem_sinal"
+    )
 
 
 @pytest.mark.parametrize(
@@ -200,7 +202,7 @@ def test_tratar_promocoes_move_as_brasileiras_e_tira_as_outras():
         item(1, "Notícia boa"),
         item(2, "SSD em promoção no Mercado Livre"),
         item(3, "Save $50 on this keyboard", "https://www.tomshardware.com/x"),
-        item(4, "Jogos em oferta de Black Friday"),
+        item(4, "Fones com preço baixo", "https://x.example/ofertas"),
     ]
     resultado = tratar_promocoes(itens)
     assert [i.id for i in resultado] == ["1", "2"]
@@ -310,3 +312,60 @@ def test_sinal_no_titulo_sem_desconto_no_link_continua_noticia():
 
     titulo = "Nvidia deals with export rules in new filing"
     assert classificar_promocao(titulo, "https://x.example/tech-industry/nvidia") == "noticia"
+
+
+# --- 27/11: listas de Black Friday (revisão da D-042) ------------------------------
+
+
+def test_lista_estrangeira_de_black_friday_e_estrangeira():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Best Black Friday Gaming PC Deals live"
+    link = "https://www.tomshardware.com/live/news/black-friday-gaming-pc-deals-2026"
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        (
+            "AO VIVO | As melhores ofertas da Black Friday 2026",
+            "https://www.adrenaline.com.br/tech/black-friday-2026-ao-vivo/",
+        ),
+        ("Jogos de Luta para PlayStation em oferta de Black Friday", "https://x.example/games/1"),
+    ],
+)
+def test_ofertas_da_black_friday_em_portugues_sao_brasileiras(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "brasil"
+
+
+def test_lista_brasileira_de_black_friday_vai_para_ofertas():
+    from jornal_das_seis.filtros import tratar_promocoes
+
+    item = Item(
+        id="1",
+        secao=Secao.COMPUTADORES,
+        fonte="Adrenaline",
+        titulo="AO VIVO | As melhores ofertas da Black Friday 2026",
+        link="https://www.adrenaline.com.br/tech/black-friday-2026-ao-vivo/",
+        trecho="trecho",
+        modo="resumo",
+    )
+    [tratado] = tratar_promocoes([item])
+    assert tratado.secao == Secao.OFERTAS and tratado.modo == "titulo"
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Black Friday deve movimentar R$ 5 bilhões, diz CNC",
+        "Retailers report record Black Friday sales",
+        "Procon alerta para golpes em promoções falsas na Black Friday",
+    ],
+)
+def test_noticias_sobre_black_friday_continuam_noticias(titulo):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, "https://x.example/economia/1") == "noticia"
