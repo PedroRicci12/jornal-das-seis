@@ -16,7 +16,9 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - preço em R$ + nome de uma loja (22/11);
 - "discounted", "price cut" etc. e preço em USD no link ("usd50") (23/11);
 - "grab"/"snag" e "N-percent-off" no link (24/11);
-- sinal de oferta em inglês no título + desconto no link, mesmo sem preço (25/11).
+- sinal de oferta em inglês no título + desconto no link, mesmo sem preço (25/11);
+- Black Friday: com sinal em inglês é estrangeira; "ofertas da Black Friday" é
+  brasileira mesmo sem loja (27/11).
 """
 
 import re
@@ -53,6 +55,12 @@ SINAIS_EM_INGLES = re.compile(
 PRECO_USD_NO_LINK = re.compile(r"(?:^|[-/])usd\d")
 # 24/11: o desconto às vezes só aparece no link ("router-is-55-percent-off").
 DESCONTO_NO_LINK = re.compile(r"\d+-percent-off\b|usd\d+-off\b")
+# 27/11: listas de Black Friday. Em inglês, com um sinal de oferta, são estrangeiras
+# ("Best Black Friday Gaming PC Deals live"); em português, "oferta(s) da/de/na
+# Black Friday" vale como brasileira mesmo sem loja (escolha do dono). O texto
+# normalizado não tem acento nem pontuação.
+BLACK_FRIDAY = re.compile(r"\bblack\s+(?:friday|week)\b", re.IGNORECASE)
+OFERTAS_BLACK_FRIDAY = re.compile(r"\bofertas? (?:da|de|do|na|no) black (?:friday|week)\b")
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -96,6 +104,7 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
     sinal_titulo = bool(SINAIS_EM_INGLES.search(titulo))
     desconto_link = bool(DESCONTO_NO_LINK.search(caminho))
     sinal_en = sinal_titulo or desconto_link
+    oferta_bf = bool(OFERTAS_BLACK_FRIDAY.search(texto))
     secao_fora = bool(link) and any(p in SECOES_ESTRANGEIRAS for p in _partes_do_link(link))
 
     promocao_estrangeira = (
@@ -103,18 +112,20 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
         or (sinal_en and (preco_fora or tem_loja))
         or (preco_fora and tem_loja)
         or (sinal_titulo and desconto_link)  # 25/11: "deals … snag" + "39-percent-off"
+        or (sinal_titulo and bool(BLACK_FRIDAY.search(titulo)))  # 27/11
         or secao_fora
     )
     promocao = (
         promocao_estrangeira
         or _promocao_em_portugues(texto, link, tem_loja)
         or (preco_br and tem_loja)
+        or oferta_bf
     )
     if not promocao:
         return "noticia"
     if promocao_estrangeira or preco_fora:
         return "estrangeira"
-    if preco_br or tem_loja:
+    if preco_br or tem_loja or oferta_bf:
         return "brasil"
     return "sem_sinal"
 

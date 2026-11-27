@@ -378,6 +378,10 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Revisão (25/11):** passou "Here are the best OLED gaming monitor deals you can snag for Black Friday 2026", com link `…up-to-39-percent-off`, sem preço nem loja.
   - Sinal de oferta em inglês no título **e** desconto no link, juntos, bastam para ser estrangeira.
   - "Nvidia deals with export rules…" (sinal no título, link sem desconto) continua notícia.
+- **Revisão (27/11):** "Best Black Friday Gaming PC Deals live" (Tom's Hardware) passou como notícia, e "AO VIVO | As melhores ofertas da Black Friday 2026" (Adrenaline) ficou em Computadores.
+  - "Black Friday" (ou "Black Week") com um sinal de oferta em inglês no título é **estrangeira** e sai.
+  - **Escolha do dono:** "oferta(s) da/de/do/na/no Black Friday" em português vale como **válida no Brasil**, mesmo sem preço nem loja, e vai para Ofertas. Isso muda o "sem sinal sai" para esse caso: "Jogos de Luta para PlayStation em oferta de Black Friday", que saía desde 13/11, agora vai para Ofertas.
+  - Continuam notícias: "Procon alerta para golpes em promoções falsas na Black Friday", "Black Friday deve movimentar R$ 5 bilhões, diz CNC" e "Retailers report record Black Friday sales" ("sales" no plural não é sinal).
 
 ## D-043 · WhatsApp sem cota: "Message not sent" leva a edição ao Telegram (Etapa 8, 2026-11-25)
 - **Fato (25/11):** o contador do CallMeBot ("You have N messages left", que apareceu em 23/11) chegou a 0.
