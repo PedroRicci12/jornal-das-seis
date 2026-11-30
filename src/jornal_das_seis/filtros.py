@@ -18,7 +18,9 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - "grab"/"snag" e "N-percent-off" no link (24/11);
 - sinal de oferta em inglês no título + desconto no link, mesmo sem preço (25/11);
 - Black Friday: com sinal em inglês é estrangeira; "ofertas da Black Friday" é
-  brasileira mesmo sem loja (27/11).
+  brasileira mesmo sem loja (27/11);
+- Cyber Monday conta como Black Friday, e preço de produto em moeda estrangeira com
+  essas datas já é estrangeira, mesmo sem palavra de oferta (29/11).
 """
 
 import re
@@ -47,7 +49,7 @@ DESCONTO_EM_INGLES = re.compile(r"(\$\s?\d[\d.,]*|\d+(?:[.,]\d+)?\s?%)\s+off\b")
 PRECO_REAIS = re.compile(r"R\$\s?\d")
 PRECO_ESTRANGEIRO = re.compile(r"(?<![A-Za-z])(?:US\$|\$|£|€)\s?\d")
 SINAIS_EM_INGLES = re.compile(
-    r"\b(?:deals?|offer|drops? to|sale|save|off"
+    r"\b(?:deals?|offer|drops? (?:to|by)|sale|save|off"
     r"|discount(?:s|ed)?|price cut|lowest price|cheapest|grab|snag)\b",
     re.IGNORECASE,
 )
@@ -59,8 +61,17 @@ DESCONTO_NO_LINK = re.compile(r"\d+-percent-off\b|usd\d+-off\b")
 # ("Best Black Friday Gaming PC Deals live"); em português, "oferta(s) da/de/na
 # Black Friday" vale como brasileira mesmo sem loja (escolha do dono). O texto
 # normalizado não tem acento nem pontuação.
-BLACK_FRIDAY = re.compile(r"\bblack\s+(?:friday|week)\b", re.IGNORECASE)
-OFERTAS_BLACK_FRIDAY = re.compile(r"\bofertas? (?:da|de|do|na|no) black (?:friday|week)\b")
+# 29/11: Cyber Monday também conta, e basta um preço de produto em moeda
+# estrangeira ("is just $799 this Black Friday"). Valor de mercado ("$11.8
+# billion") não é preço de produto: o número inteiro é lido antes de olhar a escala.
+DATAS_DE_OFERTA = re.compile(r"\b(?:black\s+(?:friday|week)|cyber\s+monday)\b", re.IGNORECASE)
+PRECO_DE_PRODUTO = re.compile(
+    r"(?<![A-Za-z])(?:US\$|\$|£|€)\s?\d[\d.,]*(?![\d.,])(?!\s*(?:billion|million|bn|mn)\b)",
+    re.IGNORECASE,
+)
+OFERTAS_BLACK_FRIDAY = re.compile(
+    r"\bofertas? (?:da|de|do|na|no) (?:black (?:friday|week)|cyber monday)\b"
+)
 LOJAS = (
     "amazon",
     "mercado livre",
@@ -105,6 +116,7 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
     desconto_link = bool(DESCONTO_NO_LINK.search(caminho))
     sinal_en = sinal_titulo or desconto_link
     oferta_bf = bool(OFERTAS_BLACK_FRIDAY.search(texto))
+    data_oferta = bool(DATAS_DE_OFERTA.search(titulo))
     secao_fora = bool(link) and any(p in SECOES_ESTRANGEIRAS for p in _partes_do_link(link))
 
     promocao_estrangeira = (
@@ -112,7 +124,7 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
         or (sinal_en and (preco_fora or tem_loja))
         or (preco_fora and tem_loja)
         or (sinal_titulo and desconto_link)  # 25/11: "deals … snag" + "39-percent-off"
-        or (sinal_titulo and bool(BLACK_FRIDAY.search(titulo)))  # 27/11
+        or (data_oferta and (sinal_titulo or bool(PRECO_DE_PRODUTO.search(titulo))))  # 27 e 29/11
         or secao_fora
     )
     promocao = (
