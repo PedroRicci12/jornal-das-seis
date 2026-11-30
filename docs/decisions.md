@@ -386,6 +386,11 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - "Black Friday" (ou "Black Week") com um sinal de oferta em inglês no título é **estrangeira** e sai.
   - **Escolha do dono:** "oferta(s) da/de/do/na/no Black Friday" em português vale como **válida no Brasil**, mesmo sem preço nem loja, e vai para Ofertas. Isso muda o "sem sinal sai" para esse caso: "Jogos de Luta para PlayStation em oferta de Black Friday", que saía desde 13/11, agora vai para Ofertas.
   - Continuam notícias: "Procon alerta para golpes em promoções falsas na Black Friday", "Black Friday deve movimentar R$ 5 bilhões, diz CNC" e "Retailers report record Black Friday sales" ("sales" no plural não é sinal).
+- **Revisão (29/11):** passaram "This Lenovo LOQ notebook… is just $799 this Black Friday" (28/11) e "Best Cyber Monday Gaming PC Deals live" (29/11), os dois do Tom's Hardware.
+  - "Cyber Monday" passa a contar como "Black Friday", tanto em inglês (estrangeira) quanto em "oferta(s) na Cyber Monday" (brasileira).
+  - Com uma dessas datas no título, um **preço de produto** em moeda estrangeira já basta para ser estrangeira, sem palavra de oferta.
+  - "drops by" entra nos sinais em inglês (visto na prévia de 29/11: "desktop drops by $2,400").
+  - Valor de mercado não é preço de produto: "Black Friday online sales hit $11.8 billion, says Adobe" e "$13 bn" continuam notícias (o número inteiro é lido antes de checar "billion/million/bn/mn").
 
 ## D-043 · WhatsApp sem cota: "Message not sent" leva a edição ao Telegram (Etapa 8, 2026-11-25)
 - **Fato (25/11):** o contador do CallMeBot ("You have N messages left", que apareceu em 23/11) chegou a 0.

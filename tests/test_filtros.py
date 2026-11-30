@@ -369,3 +369,58 @@ def test_noticias_sobre_black_friday_continuam_noticias(titulo):
     from jornal_das_seis.filtros import classificar_promocao
 
     assert classificar_promocao(titulo, "https://x.example/economia/1") == "noticia"
+
+
+# --- 29/11: Cyber Monday e preço estrangeiro com data de oferta (revisão da D-042) ---
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        (  # 28/11: preço em $ e Black Friday, sem palavra de oferta nem loja
+            "This Lenovo LOQ notebook with Arc B390 graphics is just $799 this Black Friday",
+            "https://www.tomshardware.com/laptops/gaming-laptops/this-lenovo-loq-notebook-with-"
+            "arc-b390-graphics-is-just-usd799-this-black-friday-get-a-gaming-ready-panther-lake-"
+            "laptop-for-a-super-low-price",
+        ),
+        (  # 29/11: Cyber Monday não era reconhecido
+            "Best Cyber Monday Gaming PC Deals live — the best RTX 5090, 5070, and 5060 gaming "
+            "PCs, and more",
+            "https://www.tomshardware.com/live/news/cyber-monday-gaming-pc-deals-2026",
+        ),
+    ],
+)
+def test_casos_reais_de_28_e_29_11_sao_estrangeiros(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+def test_ofertas_de_cyber_monday_em_portugues_sao_brasileiras():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Jogos em oferta na Cyber Monday"
+    assert classificar_promocao(titulo, "https://x.example/games/1") == "brasil"
+
+
+@pytest.mark.parametrize(
+    "titulo",
+    [
+        "Black Friday online sales hit $11.8 billion, says Adobe",
+        "Cyber Monday spending reaches $13 bn in the US",
+    ],
+)
+def test_valores_de_mercado_com_data_de_oferta_continuam_noticias(titulo):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, "https://x.example/business/1") == "noticia"
+
+
+def test_drops_by_com_preco_estrangeiro_e_estrangeira():
+    # Prévia de 29/11: "drops by $2,400" (a regra só conhecia "drops to").
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = (
+        "Top-spec Corsair RTX 5090 gaming desktop drops by $2,400 and includes free MSI monitor"
+    )
+    assert classificar_promocao(titulo, "https://x.example/desktops/1") == "estrangeira"
