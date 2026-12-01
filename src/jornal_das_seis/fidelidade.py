@@ -4,7 +4,10 @@ Heurísticas baratas e determinísticas, aplicadas a todo resumo do LLM:
 - todo NÚMERO do resumo aparece no título ou no trecho (3,1 = 3.1);
 - todo NOME PRÓPRIO (palavra com inicial maiúscula que não abre frase)
   aparece no título ou no trecho;
-- o resumo não é vazio e respeita o limite de tamanho.
+- o resumo não é vazio e respeita o limite de tamanho;
+- nenhuma palavra com "ãnci", que não existe em português, a não ser que a fonte
+  a traga (01/12: o Gemini escreveu "inteligãncia" e "audiãncia"; o texto do
+  modelo nunca é corrigido, o item sai com o trecho da fonte).
 
 Limites conhecidos: não pegam números por extenso ("três") nem paráfrases
 erradas. Para isso existe o subagente revisor e o teste na amostra fixa.
@@ -58,4 +61,9 @@ def checar_resumo(resumo: str, titulo: str, trecho: str, limite: int) -> list[st
     for nome in _nomes_proprios(resumo):
         if normalizar_titulo(nome) not in palavras_fonte:
             motivos.append(f"nome sem apoio na fonte: {nome}")
+
+    fonte_minuscula = fonte.lower()
+    for palavra in _PALAVRA.findall(resumo):
+        if "ãnci" in palavra.lower() and palavra.lower() not in fonte_minuscula:
+            motivos.append(f"grafia inválida: {palavra}")
     return motivos

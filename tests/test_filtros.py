@@ -424,3 +424,29 @@ def test_drops_by_com_preco_estrangeiro_e_estrangeira():
         "Top-spec Corsair RTX 5090 gaming desktop drops by $2,400 and includes free MSI monitor"
     )
     assert classificar_promocao(titulo, "https://x.example/desktops/1") == "estrangeira"
+
+
+# --- 01/12: listas "Best … deals" do Tom's Hardware (revisão da D-042) ---------------
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        (
+            "Best USB charger and power bank deals 2026",
+            "https://www.tomshardware.com/peripherals/usb/best-usb-charger-power-bank-deals-2026",
+        ),
+        ("The best Black Friday TV deals", "https://x.example/tv/1"),
+    ],
+)
+def test_listas_best_deals_sao_estrangeiras(titulo, link):
+    from jornal_das_seis.filtros import classificar_promocao
+
+    assert classificar_promocao(titulo, link) == "estrangeira"
+
+
+def test_best_sem_deals_continua_noticia():
+    from jornal_das_seis.filtros import classificar_promocao
+
+    titulo = "Best Buy reports record quarterly earnings"
+    assert classificar_promocao(titulo, "https://x.example/business/1") == "noticia"

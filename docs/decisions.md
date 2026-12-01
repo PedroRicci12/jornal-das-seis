@@ -391,6 +391,9 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Com uma dessas datas no título, um **preço de produto** em moeda estrangeira já basta para ser estrangeira, sem palavra de oferta.
   - "drops by" entra nos sinais em inglês (visto na prévia de 29/11: "desktop drops by $2,400").
   - Valor de mercado não é preço de produto: "Black Friday online sales hit $11.8 billion, says Adobe" e "$13 bn" continuam notícias (o número inteiro é lido antes de checar "billion/million/bn/mn").
+- **Revisão (01/12):** passou "Best USB charger and power bank deals 2026" (Tom's Hardware), sem preço, loja, data de oferta nem desconto no link.
+  - Título em inglês que começa com "Best" (ou "The best") e tem "deal(s)" é lista de ofertas estrangeira e sai.
+  - "Best Buy reports record quarterly earnings" (sem "deals") continua notícia; título em português não começa com "Best".
 
 ## D-043 · WhatsApp sem cota: "Message not sent" leva a edição ao Telegram (Etapa 8, 2026-11-25)
 - **Fato (25/11):** o contador do CallMeBot ("You have N messages left", que apareceu em 23/11) chegou a 0.

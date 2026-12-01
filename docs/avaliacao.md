@@ -26,3 +26,9 @@ Revisão feita só com o título e o trecho de cada item, sem conhecimento exter
 - **ok: 9 · exagero: 1 · sem apoio: 0.**
 - **Exagero** (Pacote fiscal / supersalários): a fonte diz "prazo de **até** 120 dias", e o resumo diz "prevê 120 dias". O teto virou prazo fixo. O título da própria fonte usa a mesma forma, e o LLM só o repetiu.
 - Item 10 ("Governo propôs retirar até R$ 10,5 bilhões"): **ok**. O trecho atribui a proposta ao governo federal, e o "até" foi mantido. A checagem automática não verifica a palavra que abre a frase, então coube ao revisor confirmar.
+
+## Checagem de grafia "-ãncia" (2026-12-01)
+- **Fato:** nas edições de 26/11 ("vice-presidãncia") e 01/12 ("inteligãncia", "audiãncia"), resumos do `gemini-3.5-flash-lite` trocaram "ê" por "ã" em palavras terminadas em "-ência".
+- **Não é o nosso código:** nada no pipeline mexe em acentos, e o texto vai e volta em JSON (`ensure_ascii=False`). A hipótese é um defeito do modelo. Não dá para confirmar, porque a resposta bruta não é guardada.
+- **Checagem nova em `fidelidade.py`:** palavra com "ãnci" (não existe em português) que não esteja na fonte reprova o resumo com "grafia inválida". O item sai com o trecho da fonte, marcado "(sem resumo)". O texto do modelo nunca é corrigido.
+- O prompt e o modelo não mudaram, então a avaliação da amostra fixa não foi refeita.
