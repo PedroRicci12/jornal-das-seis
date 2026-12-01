@@ -20,7 +20,8 @@ promoções falsas na Black Friday", "Ações da Amazon despencam 10%"):
 - Black Friday: com sinal em inglês é estrangeira; "ofertas da Black Friday" é
   brasileira mesmo sem loja (27/11);
 - Cyber Monday conta como Black Friday, e preço de produto em moeda estrangeira com
-  essas datas já é estrangeira, mesmo sem palavra de oferta (29/11).
+  essas datas já é estrangeira, mesmo sem palavra de oferta (29/11);
+- título em inglês "Best … deals" é lista de ofertas estrangeira (01/12).
 """
 
 import re
@@ -69,6 +70,9 @@ PRECO_DE_PRODUTO = re.compile(
     r"(?<![A-Za-z])(?:US\$|\$|£|€)\s?\d[\d.,]*(?![\d.,])(?!\s*(?:billion|million|bn|mn)\b)",
     re.IGNORECASE,
 )
+# 01/12: "Best USB charger and power bank deals 2026" é o formato das listas de
+# ofertas do Tom's Hardware. Título em português não começa com "Best".
+LISTA_DE_OFERTAS_EN = re.compile(r"^\s*(?:the\s+)?best\b.*\bdeals?\b", re.IGNORECASE)
 OFERTAS_BLACK_FRIDAY = re.compile(
     r"\bofertas? (?:da|de|do|na|no) (?:black (?:friday|week)|cyber monday)\b"
 )
@@ -125,6 +129,7 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
         or (preco_fora and tem_loja)
         or (sinal_titulo and desconto_link)  # 25/11: "deals … snag" + "39-percent-off"
         or (data_oferta and (sinal_titulo or bool(PRECO_DE_PRODUTO.search(titulo))))  # 27 e 29/11
+        or bool(LISTA_DE_OFERTAS_EN.search(titulo))  # 01/12
         or secao_fora
     )
     promocao = (

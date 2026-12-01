@@ -43,3 +43,36 @@ def test_numero_com_formato_diferente_ainda_bate():
     # "3.1" no resumo e "3,1" na fonte são o mesmo número
     resumo = "Vale-gás chega a 3.1 milhões de famílias."
     assert checar_resumo(resumo, TITULO, TRECHO, limite=150) == []
+
+
+# --- 01/12: o Gemini troca "ê" por "ã" ("inteligãncia", "audiãncia") -------------
+
+
+def test_grafia_ancia_inventada_reprova():
+    motivos = checar_resumo(
+        "A empresa usa inteligãncia da OpenAI.",
+        "Netomi unlocks the agentic web",
+        "The company uses OpenAI intelligence.",
+        limite=150,
+    )
+    assert "grafia inválida: inteligãncia" in motivos
+
+
+def test_grafia_correta_passa():
+    motivos = checar_resumo(
+        "A empresa usa inteligência da OpenAI.",
+        "Netomi unlocks the agentic web",
+        "The company uses OpenAI intelligence.",
+        limite=150,
+    )
+    assert not any("grafia" in m for m in motivos)
+
+
+def test_grafia_que_ja_esta_na_fonte_nao_e_culpa_do_resumo():
+    motivos = checar_resumo(
+        "Comissão promove audiãncia sobre o tema.",
+        "Comissão promove audiãncia",
+        "A comissão promove audiãncia pública.",
+        limite=150,
+    )
+    assert not any("grafia" in m for m in motivos)
