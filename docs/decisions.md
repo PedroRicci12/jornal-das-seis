@@ -289,6 +289,10 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - **Correção:** passamos a usar `15 8 * * *` e `45 8 * * *` em UTC. O Brasil não tem horário de verão desde 2019, então são sempre 05:15 e 05:45 em Brasília.
   - A medição do atraso usa um mapa explícito do cron para o horário de Brasília.
 - **Risco aceito:** se o envio der certo e o push do estado falhar, a reserva e o dia seguinte reenviam as mesmas notícias. O log mostra a falha do passo "Gravar o estado".
+- **Revisão (02/12): reserva de ontem que roda depois da meia-noite.** A reserva das 06:00 de 01/12 começou com ~21 h de atraso, às 03:21 de 02/12. O `--uma-por-dia` só olha a data, viu que a edição de 02/12 não tinha saído e a enviou às 03:21 (log: "atraso de início: -159 min").
+  - **Regra:** com `--agendado-para`, começar mais de **30 min antes** do horário agendado de hoje só acontece com uma execução atrasada do dia anterior. Ela registra "execução atrasada do dia anterior; nada a fazer" e não coleta nem envia.
+  - O disparo das 05:50 e as reservas que rodam depois das 06:00, mesmo com horas de atraso, não mudam. Execuções manuais não passam `--agendado-para`.
+  - **Limite conhecido:** uma reserva de ontem que comece entre 05:20 e 05:50 ainda pode sair até 30 min antes do horário principal.
 
 ## D-038 · HTTP 210 do CallMeBot é "na fila" e proteção do `’Or (` (Etapa 8, 2026-11-18/19)
 - **Dados:** sondas de 18/11, às 16:35. As 7 sondas que voltaram com 210 só chegaram em 19/11, às 09:53, junto com a parte 1/9 da edição. Detalhes em `docs/callmebot-teste.md`.
