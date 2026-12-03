@@ -87,15 +87,27 @@ def gravador_de_diagnostico(
     return gravar
 
 
+# D-037 revisada (02/12): a reserva das 06:00 de 01/12 só rodou às 03:21 de 02/12
+# e enviou a edição de 02/12 cedo demais. Começar mais de 30 min ANTES do horário
+# agendado (de hoje) só acontece com uma execução atrasada do dia anterior.
+ANTECEDENCIA_MAXIMA = 30
+
+
+def minutos_de_atraso(agendado_para: str, agora: datetime) -> int:
+    """Minutos entre o horário agendado de hoje (Brasília) e o início; negativo = antes."""
+    local = agora.astimezone(FUSO)
+    hora, minuto = (int(x) for x in agendado_para.split(":"))
+    agendado = local.replace(hour=hora, minute=minuto, second=0, microsecond=0)
+    return int((local - agendado).total_seconds() // 60)
+
+
 def atraso_de_inicio(agendado_para: str, agora: datetime) -> str:
     """Medição do cron (D-037): quanto o Actions atrasou em relação ao agendado.
 
     Conta a partir do início do Python, então inclui a preparação do job (~1 min).
     """
+    minutos = minutos_de_atraso(agendado_para, agora)
     local = agora.astimezone(FUSO)
-    hora, minuto = (int(x) for x in agendado_para.split(":"))
-    agendado = local.replace(hour=hora, minute=minuto, second=0, microsecond=0)
-    minutos = int((local - agendado).total_seconds() // 60)
     return f"atraso de início: {minutos} min (agendado {agendado_para}, início {local:%H:%M})"
 
 
@@ -128,6 +140,12 @@ def enviar(
     hoje = agora.astimezone(FUSO).date()
     if agendado_para:
         log.info(atraso_de_inicio(agendado_para, agora))
+        if minutos_de_atraso(agendado_para, agora) < -ANTECEDENCIA_MAXIMA:
+            log.info(
+                "execução atrasada do dia anterior (agendada para %s); nada a fazer",
+                agendado_para,
+            )
+            return 0
     if uma_por_dia and Estado.carregar(caminho_estado).ja_saiu_hoje(hoje):
         # Execução de reserva depois de uma entrega bem-sucedida: nada a fazer.
         log.info("edição de hoje já entregue (%s); nada a fazer", f"{hoje:%d/%m/%Y}")

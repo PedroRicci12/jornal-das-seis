@@ -167,3 +167,16 @@ def test_falha_de_uma_fonte_nao_derruba_as_outras():
     assert [f.fonte for f in resultado.falhas] == ["Quebrada"]
     assert "HTTP 503" in resultado.falhas[0].erro
     assert {i.fonte for i in resultado.itens} == {"Boa"}
+
+
+@pytest.mark.parametrize(
+    ("bruto", "esperado"),
+    [
+        # 02/12: Agência Brasil, Senado e Câmara às vezes codificam o HTML duas vezes
+        ("cria&amp;ccedil;&amp;atilde;o", "criação"),
+        ("Eun&amp;iacute;cio Oliveira", "Eunício Oliveira"),
+        ("1&amp;ordm; de junho", "1º de junho"),
+    ],
+)
+def test_limpar_html_decodifica_entidades_codificadas_duas_vezes(bruto, esperado):
+    assert limpar_html(bruto) == esperado

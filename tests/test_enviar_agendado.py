@@ -120,3 +120,45 @@ def test_falha_de_fonte_privada_aparece_no_log_so_pelo_rotulo(pasta, monkeypatch
     saida = capsys.readouterr().err
     assert "fontes com falha: cidade 1" in saida
     assert "Vila Inventada" not in saida and "vilainventada" not in saida
+
+
+# --- 02/12: reserva de ontem que só rodou depois da meia-noite (revisão da D-037) ----
+
+
+def test_reserva_de_ontem_atrasada_nao_envia_a_edicao_de_hoje(pasta, monkeypatch, capsys):
+    # 02/12: a reserva das 06:00 de 01/12 rodou às 03:21 de 02/12 e enviou cedo demais.
+    _vigiar_coleta(monkeypatch)
+    madrugada = datetime(2026, 12, 2, 6, 21, tzinfo=UTC)  # 03:21 em Brasília
+    codigo = envio.enviar(
+        pasta / "fontes.toml",
+        _estado(pasta, date(2026, 12, 1)),
+        confirmar=True,
+        uma_por_dia=True,
+        agendado_para="06:00",
+        relogio=lambda: madrugada,
+    )
+    assert codigo == 0
+    erro = capsys.readouterr().err
+    assert "execução atrasada do dia anterior (agendada para 06:00); nada a fazer" in erro
+
+
+@pytest.mark.parametrize(
+    ("agora_utc", "agendado"),
+    [
+        (datetime(2026, 12, 2, 8, 49, tzinfo=UTC), "05:50"),  # 1 min adiantado: segue
+        (datetime(2026, 12, 2, 17, 0, tzinfo=UTC), "06:00"),  # reserva atrasada no mesmo dia
+    ],
+)
+def test_adiantamento_pequeno_ou_atraso_no_mesmo_dia_seguem(
+    pasta, monkeypatch, agora_utc, agendado
+):
+    _vigiar_coleta(monkeypatch)
+    with pytest.raises(Parou):
+        envio.enviar(
+            pasta / "fontes.toml",
+            _estado(pasta, date(2026, 12, 1)),
+            confirmar=True,
+            uma_por_dia=True,
+            agendado_para=agendado,
+            relogio=lambda: agora_utc,
+        )

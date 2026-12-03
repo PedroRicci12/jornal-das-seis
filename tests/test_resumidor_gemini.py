@@ -253,3 +253,19 @@ def test_falha_de_rede_e_depois_200_resume():
     )
     [resumo] = r.resumir([_item(1)])
     assert resumo.com_resumo
+
+
+# --- 02/12: o Gemini escreveu entidades HTML ("cria&ccedil;&atilde;o", "Eun&iacute;cio") ---
+
+
+def test_entidades_html_no_resumo_sao_decodificadas_antes_das_checagens():
+    com_entidades = (
+        "Vila Exemplo inaugura biblioteca com 3 mil livros; a inaugura&ccedil;&atilde;o foi ontem."
+    )
+    r = _resumidor(lambda req: _resposta([{"id": "id1", "resumo": com_entidades}]))
+    [resumo] = r.resumir([_item(1)])
+    assert resumo.com_resumo
+    assert (
+        resumo.texto
+        == "Vila Exemplo inaugura biblioteca com 3 mil livros; a inauguração foi ontem."
+    )

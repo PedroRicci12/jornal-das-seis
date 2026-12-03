@@ -32,3 +32,9 @@ Revisão feita só com o título e o trecho de cada item, sem conhecimento exter
 - **Não é o nosso código:** nada no pipeline mexe em acentos, e o texto vai e volta em JSON (`ensure_ascii=False`). A hipótese é um defeito do modelo. Não dá para confirmar, porque a resposta bruta não é guardada.
 - **Checagem nova em `fidelidade.py`:** palavra com "ãnci" (não existe em português) que não esteja na fonte reprova o resumo com "grafia inválida". O item sai com o trecho da fonte, marcado "(sem resumo)". O texto do modelo nunca é corrigido.
 - O prompt e o modelo não mudaram, então a avaliação da amostra fixa não foi refeita.
+
+## Entidades HTML nos resumos (2026-12-02)
+- **Fato:** na edição de 02/12, resumos do Gemini vieram com entidades HTML ("cria&ccedil;&atilde;o", "Previs&atilde;o", "1&ordm;"). Quando a entidade caía num nome ("Eun&iacute;cio"), a checagem de nomes lia "Eun" e reprovava o resumo: três itens saíram "(sem resumo)".
+- **Não eram as fontes:** `limpar_html` já decodifica o HTML codificado duas vezes dos feeds da Agência Brasil, do Senado e da Câmara (testes novos em `test_coletor_rss.py`).
+- **Correção:** o resumo do modelo passa por `html.unescape` antes das checagens. Decodificar não muda palavras nem sentido; o dono escolheu decodificar em vez de reprovar.
+- O prompt e o modelo não mudaram, então a avaliação da amostra fixa não foi refeita.

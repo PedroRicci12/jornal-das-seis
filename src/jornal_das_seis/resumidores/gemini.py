@@ -6,11 +6,13 @@
 - Formato real da resposta (sondado em 11/11/2026): o texto vem em
   steps[type="model_output"].content[type="text"].text; há também um passo
   "thought" sem texto, ignorado. O `output_text` da documentação é do SDK.
-- Cada resumo passa pelas checagens locais de fidelidade (fidelidade.py).
+- Cada resumo tem as entidades HTML decodificadas (02/12) e passa pelas
+  checagens locais de fidelidade (fidelidade.py).
 - NADA derruba a edição: cota esgotada (429), erro, timeout ou resposta
   inválida fazem os itens voltarem ao trecho da fonte, marcado "sem resumo".
 """
 
+import html
 import json
 import logging
 import time
@@ -216,11 +218,15 @@ class ResumidorGemini:
                 self._motivo("modelo devolveu null")
                 self.avaliacao[item.id] = (None, ["modelo devolveu null"])
                 continue
-            motivos = checar_resumo(item_resposta.resumo, item.titulo, item.trecho, self.limite)
-            self.avaliacao[item.id] = (item_resposta.resumo, motivos)
+            # 02/12: o modelo às vezes escreve entidades HTML ("cria&ccedil;&atilde;o",
+            # "Eun&iacute;cio"). Decodificar não muda palavras nem sentido, e as
+            # checagens passam a ver o texto que vai para a edição.
+            texto = html.unescape(item_resposta.resumo)
+            motivos = checar_resumo(texto, item.titulo, item.trecho, self.limite)
+            self.avaliacao[item.id] = (texto, motivos)
             if motivos:
                 for m in motivos:
                     self._motivo(m)
                 continue
-            aprovados[item.id] = item_resposta.resumo.strip()
+            aprovados[item.id] = texto.strip()
         return aprovados
