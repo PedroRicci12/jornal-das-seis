@@ -6,7 +6,7 @@
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 8 (foundation, sources, collectors, football, assembly, LLM summaries, delivery with fallback and scheduled delivery) are done; only the final documentation is left. See the [progress](#progress).
+> **Status:** finished and in daily use. Stages 0 to 9 are done; see the [progress](#progress) and the [lessons](#lessons).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -34,7 +34,26 @@ GitHub Actions (triggered at 05:50 by cron-job.org; GitHub cron as backup)
 - Summaries may only use the source text, and the output is validated with Pydantic. A faithfulness test on a fixed sample of news is planned.
 - Economic figures come only from the Central Bank of Brazil API.
 
-The full diagram arrives in Stage 9.
+### Diagram
+```mermaid
+flowchart TD
+    A["cron-job.org 05:50<br/>(workflow_dispatch)"] --> W
+    B["GitHub cron 06:00 and 06:20<br/>(backup)"] --> W
+    W["GitHub Actions: edicao.yml"] --> T{"today's edition already sent?<br/>or a leftover run from yesterday?"}
+    T -- yes --> FIM["nothing to do"]
+    T -- no --> C["collectors: RSS, Central Bank,<br/>Senate, Hacker News, football-data.org APIs"]
+    C --> D["deduplication against state<br/>(estado branch: hashes and dates only)"]
+    D --> F["deal filter: Brazilian deals go to Deals,<br/>foreign ones are dropped"]
+    F --> S["selection: 3 per section"]
+    S --> G["Gemini Flash-Lite + faithfulness checks<br/>(failing summary falls back to the source excerpt)"]
+    G --> M["assembly and message splitting"]
+    M --> Z["WhatsApp (CallMeBot)"]
+    Z -- "failure, 403, queue or no quota" --> TG["Telegram, full edition with a notice"]
+    TG -- failure --> E["e-mail"]
+    Z --> R["save state"]
+    TG --> R
+    E --> R
+```
 
 ## Zero cost
 No service requires a credit card, and each one was checked against its official documentation before being adopted.
@@ -96,7 +115,17 @@ No service requires a credit card, and each one was checked against its official
   - Deals section: promotions valid in Brazil stay, foreign ones are dropped. The filter was adjusted for each real case (Black Friday, Cyber Monday, "Best … deals").
   - Summaries: new checks for impossible spellings ("-ãncia") and decoding of HTML entities written by the model.
   - 14-day result ([measurements](docs/entrega-agendada.md), in Portuguese): 11 complete days before 06:00, 1 late (before the external trigger), 1 incomplete (CallMeBot quota) and 1 early (a backup run from the day before, now fixed). The external trigger started 0 minutes late on all 13 days.
-- [ ] Stage 9: final documentation
+- [x] **Stage 9: final documentation and publishing.**
+  - Full diagram, lessons section and final READMEs.
+  - Final history scan (personal data guard and gitleaks), with no findings.
+  - Published from a new repository with the already-clean history. The original, with the old PRs, stayed private and archived (D-044).
+
+## Lessons
+- **HTTP 200 does not mean "delivered".** CallMeBot cut messages at 768 characters, queued parts (HTTP 210) and, out of quota, answered 200 without sending. Only reading the response body ("Message not sent") made it possible to fall back to Telegram (D-038, D-043).
+- **A 403 can be about content, not volume.** CallMeBot's security filter blocked `R$ (` and `’Or (`. Probes that bisected the text found the cause after the rate-limit hypotheses failed (D-036, D-038).
+- **Cloud scheduling runs late.** GitHub's cron ran up to 11 hours late and dropped runs. The external trigger started 0 minutes late on 13 days, and the cron became a backup guarded by "one edition per day" and "leftover from yesterday" checks (D-037, D-040, [measurements](docs/entrega-agendada.md), in Portuguese).
+- **LLM output needs deterministic checks.** Numbers or names missing from the source, impossible spellings ("-ãncia"), HTML entities and empty summaries showed up in real editions. Cheap checks fall back to the source excerpt instead of publishing the error ([evaluation](docs/avaliacao.md), in Portuguese).
+- **Heuristics grow with real cases.** The deal filter was adjusted for every headline that slipped through, and each real case became a test before the fix (D-042).
 
 Decisions, with alternatives and trade-offs, are in [`docs/decisions.md`](docs/decisions.md) (in Portuguese).
 

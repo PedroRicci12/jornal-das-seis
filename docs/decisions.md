@@ -416,3 +416,19 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - O corpo continua fora da mensagem de erro e dos logs, porque repete o telefone.
 - **Limite:** o CallMeBot não confirma entrega. Se um dia ele deixar de entregar sem escrever "Message not sent", a falha volta a ser silenciosa.
 - **Custo zero:** a cota é um total e o próprio CallMeBot convida a assinar para continuar. Assinar não é opção (regra de custo zero); enquanto a cota não voltar, a edição chega pelo Telegram.
+
+## D-044 · Publicação por um repositório novo (Etapa 9, 2026-12-04)
+- **Contexto:**
+  - O histórico da `main` já foi reescrito (D-008 e D-009): autor `PedroRicci12`, sem a lista de cidades. A varredura de 04/12 (`guarda_dados_pessoais.py --historico`) não encontrou nada.
+  - O GitHub, porém, guarda os commits antigos nas refs dos PRs (`refs/pull/N`), que o dono não consegue apagar. Tornar o repositório atual público exporia esses commits.
+- **Alternativas:**
+  - tornar o atual público (expõe as refs antigas);
+  - publicar um repositório novo com um commit só (seguro, mas perde a evolução etapa por etapa);
+  - publicar um repositório novo com o histórico já limpo da `main`.
+- **Escolha do dono:**
+  - repositório novo, público, com o nome `jornal-das-seis` e os commits da `main` + a branch `estado`, que só guarda hashes e datas;
+  - o atual é renomeado para `jornal-das-seis-privado`, fica privado e é **arquivado**. Arquivado, ele não roda workflows, então as reservas antigas não mandam uma segunda edição;
+  - os PRs, as branches `etapa-*` e os logs antigos do Actions ficam só no privado.
+- **Depois da publicação, o trabalho continua no público:** a pasta local aponta para ele (`origin`), e os hooks e o CI (gitleaks) continuam valendo para cada commit novo.
+- **Ordem:** criar o novo como privado, cadastrar os secrets, incluir o repositório no token do cron-job.org (a URL não muda, porque o nome é o mesmo), arquivar o antigo e esperar a edição do dia seguinte pelo novo. Só então torná-lo público.
+- **Cuidado:** em repositório público, o GitHub desativa o `schedule` depois de 60 dias sem commits. O disparo principal (cron-job.org → `workflow_dispatch`) não é afetado. Só as reservas param, e voltam com qualquer commit.
