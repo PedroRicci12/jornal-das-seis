@@ -2,11 +2,11 @@
 
 [Português](README.md) · **English**
 
-*"Jornal das Seis"* means *"The Six O'Clock Paper"*: a personal newspaper delivered to WhatsApp every day at **6:00 AM (Brasília time)**. Public news and government decisions are summarized by an LLM, then assembled and sent by **GitHub Actions**, with no server of its own and **at zero cost**.
+*"Jornal das Seis"* means *"The Six O'Clock Paper"*: a personal newspaper delivered every day by **6:00 AM (Brasília time)**, currently on Telegram. Public news and government decisions are summarized by an LLM, then assembled and sent by **GitHub Actions**, with no server of its own and **at zero cost**.
 
 Portfolio project for an AI Engineer track. The goal is to learn cloud automation, responsible data collection, messaging API integration and evaluated LLM usage, recording every decision along the way.
 
-> **Status:** under construction. Stages 0 to 7 (foundation, sources, collectors, football, assembly, LLM summaries and delivery with fallback) are done; see the [progress](#progress).
+> **Status:** under construction. Stages 0 to 8 (foundation, sources, collectors, football, assembly, LLM summaries, delivery with fallback and scheduled delivery) are done; only the final documentation is left. See the [progress](#progress).
 
 > The code, commit history and detailed docs (`docs/`) are in Portuguese; commit messages are in English.
 
@@ -18,7 +18,8 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 5. São Paulo State: state government and legislative assembly (Alesp)
 6. Cities: news and official acts from 5 cities chosen by the owner (the list is kept out of the repository)
 7. Economy: Central Bank of Brazil indicators + news
-8. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
+8. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only
+9. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
 
 ## How it works
 ```
@@ -27,7 +28,7 @@ GitHub Actions (triggered at 05:50 by cron-job.org; GitHub cron as backup)
   → normalization (Pydantic) → deduplication against stored state
   → summary (Gemini Flash-Lite, free tier; no quota left → source excerpt)
   → assembly by section
-  → delivered by 06:00: WhatsApp (CallMeBot) → fallback: Telegram → e-mail
+  → delivered by 06:00: WhatsApp (CallMeBot, no quota since 25/11) → Telegram → e-mail
 ```
 - **Summarizer** (`Resumidor`) and **Channel** (`Canal`) are interfaces (`typing.Protocol`); implementations are swappable and tested with fakes.
 - Summaries may only use the source text, and the output is validated with Pydantic. A faithfulness test on a fixed sample of news is planned.
@@ -41,8 +42,9 @@ No service requires a credit card, and each one was checked against its official
 | Service | Use | Why it is free |
 |---|---|---|
 | GitHub Actions | scheduling, CI | free quota; with no payment method on file, GitHub blocks usage when it runs out instead of charging |
-| CallMeBot | WhatsApp | free API for personal use, only to your own number |
-| Telegram Bot API | fallback channel | free |
+| CallMeBot | WhatsApp | free API for personal use, only to your own number. The free quota is a total: it ran out on 25/11, and since then the API answers "Message not sent" and asks you to subscribe. Subscribing breaks the zero-cost rule, so the edition goes to Telegram |
+| Telegram Bot API | delivery channel since 25/11 | free |
+| cron-job.org | triggers the workflow at 05:50 | free, donation-funded, no card |
 | Gemini API | summaries (Stage 6) | free tier; Google may use submitted content, so only public news is sent |
 | football-data.org | football (Stage 4) | free plan ("Free Forever", 10 calls/min); 10 of the 12 free competitions are used |
 
@@ -88,7 +90,12 @@ No service requires a credit card, and each one was checked against its official
   - State is saved only after a complete delivery; `enviar` only sends with `--confirmar`.
   - **The HTTP 403 mystery** ([log](docs/callmebot-teste.md), in Portuguese): from 12 to 18/11, WhatsApp refused one part of every edition, at any interval (10 s to 10 min). The rate-limit and daily-quota hypotheses failed one by one. Content probes (bisecting the refused text) found the cause: CallMeBot's security filter blocks `R$ (`, which was in the dollar line. The dollar is now written as `R$ 5,79`, the channel neutralizes `$ (`, replaces `'` and `"` (which CallMeBot deletes) with typographic ones, and a refused part is skipped without dropping the rest (D-036).
   - Result: on 18/11 the full edition (8 parts) arrived complete on WhatsApp, with no fallback. Measured size limit: 768 characters, cut even with HTTP 200.
-- [ ] Stage 8: scheduled workflow and 14 days of delivery measurements
+- [x] **Stage 8: scheduled delivery and 14 days of measurements.**
+  - `edicao.yml` workflow with state kept on the `estado` branch. GitHub's cron ran 2 to 11 hours late, so the main trigger became external (cron-job.org, at 05:50) and the cron stayed as a backup at 06:00 and 06:20.
+  - CallMeBot's free quota ran out on 25/11, after which it answered HTTP 200 without delivering. The code now reads "Message not sent" in the response and sends the full edition to Telegram with a notice.
+  - Deals section: promotions valid in Brazil stay, foreign ones are dropped. The filter was adjusted for each real case (Black Friday, Cyber Monday, "Best … deals").
+  - Summaries: new checks for impossible spellings ("-ãncia") and decoding of HTML entities written by the model.
+  - 14-day result ([measurements](docs/entrega-agendada.md), in Portuguese): 11 complete days before 06:00, 1 late (before the external trigger), 1 incomplete (CallMeBot quota) and 1 early (a backup run from the day before, now fixed). The external trigger started 0 minutes late on all 13 days.
 - [ ] Stage 9: final documentation
 
 Decisions, with alternatives and trade-offs, are in [`docs/decisions.md`](docs/decisions.md) (in Portuguese).

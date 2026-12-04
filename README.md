@@ -2,11 +2,11 @@
 
 **Português** · [English](README.en.md)
 
-Jornal pessoal entregue no WhatsApp todo dia às **06:00 (horário de Brasília)**: notícias e decisões públicas resumidas por um LLM, montadas e enviadas por **GitHub Actions**, sem servidor próprio e **a custo zero**.
+Jornal pessoal entregue todo dia até as **06:00 (horário de Brasília)**, hoje pelo Telegram: notícias e decisões públicas resumidas por um LLM, montadas e enviadas por **GitHub Actions**, sem servidor próprio e **a custo zero**.
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 7 (fundação, fontes, coletores, futebol, montagem, resumo com LLM e envio com reserva) estão concluídas; veja o [andamento](#andamento).
+> **Status:** em construção. As Etapas 0 a 8 (fundação, fontes, coletores, futebol, montagem, resumo com LLM, envio com reserva e entrega agendada) estão concluídas; falta a documentação final. Veja o [andamento](#andamento).
 
 ## Seções da edição
 1. Notícias de IA
@@ -16,7 +16,8 @@ Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em n
 5. Estado de São Paulo: governo estadual e Alesp
 6. Cidades: notícias e atos oficiais de 5 cidades escolhidas pelo dono (a lista fica fora do repositório)
 7. Economia: indicadores do Banco Central + notícias
-8. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org, com links de "onde assistir" (agenda do ge e lives da Cazé TV) quando há jogo no dia
+8. Ofertas: só promoções válidas no Brasil (preço em R$ ou loja que vende aqui), só título e link
+9. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org, com links de "onde assistir" (agenda do ge e lives da Cazé TV) quando há jogo no dia
 
 ## Como funciona
 ```
@@ -25,7 +26,7 @@ GitHub Actions (disparo 05:50 pelo cron-job.org; reserva no cron do GitHub)
   → normalização (Pydantic) → deduplicação contra o estado
   → resumo (Gemini Flash-Lite, plano gratuito; sem cota → trecho da fonte)
   → montagem por seção
-  → entrega até 06:00: WhatsApp (CallMeBot) → reserva: Telegram → e-mail
+  → entrega até 06:00: WhatsApp (CallMeBot, sem cota desde 25/11) → Telegram → e-mail
 ```
 - **Resumidor** e **Canal** são interfaces (`typing.Protocol`); as implementações são trocáveis e testadas com fakes.
 - O resumo só pode usar o texto da fonte, e a saída é validada com Pydantic. Haverá um teste de fidelidade numa amostra fixa de notícias.
@@ -39,8 +40,9 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
 | Serviço | Uso | Por que é gratuito |
 |---|---|---|
 | GitHub Actions | agendamento, CI | cota gratuita; sem forma de pagamento, o GitHub bloqueia o uso ao esgotar em vez de cobrar |
-| CallMeBot | WhatsApp | API gratuita para uso pessoal, só para o próprio número |
-| Telegram Bot API | canal de reserva | gratuita |
+| CallMeBot | WhatsApp | API gratuita para uso pessoal, só para o próprio número. A cota gratuita é um total: zerou em 25/11, e depois disso a API responde "Message not sent" e convida a assinar. Assinar está fora da regra de custo zero, então a edição vai para o Telegram |
+| Telegram Bot API | canal efetivo desde 25/11 | gratuita |
+| cron-job.org | dispara o workflow às 05:50 | gratuito, mantido por doações, sem cartão |
 | Gemini API | resumos (Etapa 6) | plano gratuito; o conteúdo enviado pode ser usado pelo Google, por isso só enviamos notícias públicas |
 | football-data.org | futebol (Etapa 4) | plano gratuito ("Free Forever", 10 chamadas/min); usamos 10 das 12 competições gratuitas |
 
@@ -86,7 +88,12 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - O estado só é gravado depois de uma entrega completa; `enviar` só envia com `--confirmar`.
   - **O mistério do HTTP 403** ([relato](docs/callmebot-teste.md)): de 12 a 18/11, o WhatsApp recusou uma parte de cada edição, com qualquer intervalo (10 s a 10 min). As hipóteses de limite de taxa e de cota diária caíram uma a uma. Sondas de conteúdo (bissecção do texto recusado) acharam a causa: o filtro de segurança do CallMeBot barra `R$ (`, que estava na linha do dólar. O dólar passou a sair como `R$ 5,79`, o canal neutraliza `$ (`, troca `'` e `"` (que o CallMeBot apaga) pelos tipográficos, e uma parte recusada é pulada sem derrubar o resto (D-036).
   - Resultado: em 18/11, a edição completa (8 partes) chegou inteira no WhatsApp, sem reserva. Limite de tamanho medido: 768 caracteres, cortados mesmo com HTTP 200.
-- [ ] Etapa 8: workflow agendado e 14 dias de medição de entrega
+- [x] **Etapa 8: entrega agendada e 14 dias de medição.**
+  - Workflow `edicao.yml` com o estado na branch `estado`. O cron do GitHub atrasou de 2 a 11 h, então o disparo principal virou externo (cron-job.org, às 05:50), e o cron ficou como reserva às 06:00 e 06:20.
+  - A cota gratuita do CallMeBot acabou em 25/11, e ele passou a responder HTTP 200 sem entregar. O código agora lê o "Message not sent" da resposta e leva a edição completa ao Telegram, com aviso.
+  - Seção Ofertas: promoção válida no Brasil fica, estrangeira sai. O filtro foi ajustado a cada caso real (Black Friday, Cyber Monday, "Best … deals").
+  - Resumos: novas checagens para grafia impossível ("-ãncia") e decodificação de entidades HTML escritas pelo modelo.
+  - Resultado dos 14 dias ([medição](docs/entrega-agendada.md)): 11 dias completos antes das 06:00, 1 atrasado (antes do disparo externo), 1 incompleto (cota do CallMeBot) e 1 adiantado (uma reserva do dia anterior, já corrigida). O disparo externo teve 0 min de atraso em todos os 13 dias.
 - [ ] Etapa 9: documentação final
 
 As decisões, com alternativas e trade-offs, estão em [`docs/decisions.md`](docs/decisions.md).
