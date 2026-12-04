@@ -51,6 +51,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Publicação:** o repositório fica privado até a Etapa 9. Lá, a varredura é refeita; se algo tiver vazado, removemos (reescrita de histórico + rotação de chaves) antes de publicar.
 - **Autoria:** o nome nos metadados dos commits continua, porque já é público no perfil do GitHub.
 - **Limite:** a guarda só protege o que está no `.env` desta máquina e só roda onde os hooks estão instalados.
+- **Revisão (Etapa 8):** depois de uma varredura completa do histórico pedida pelo dono, o nome nos metadados dos commits passou a ser o handle `PedroRicci12`. O histórico foi reescrito com `git filter-repo --mailmap`, e o `git config user.name` local também usa o handle.
 
 ## D-009 · Lista de cidades fora do repositório (Etapa 0, 2026-11-09)
 - **Contexto:** a seção Cidades lista 5 municípios que, juntos, indicam a região onde o dono mora. Não é um segredo como uma chave, mas é dado de localização.
@@ -60,6 +61,9 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - Até lá, a lista fica só na memória local do Claude Code.
 - **Pendência:** a lista ainda aparece no histórico, no commit que criou o CLAUDE.md. O repositório é privado. Na Etapa 9, antes de publicar, decidimos se reescrevemos o histórico para removê-la.
 - **Trade-off:** coletores municipais com feeds de prefeituras podem revelar as cidades pelas URLs. A Etapa 3 precisa levar isso em conta, por exemplo mantendo as URLs também na configuração.
+- **Revisão (Etapa 8):** a pendência foi resolvida no repositório. A lista de cidades saiu do histórico com `git filter-repo --replace-text`, na mesma reescrita da D-008.
+  - **Ainda pendente para a Etapa 9:** o GitHub guarda os commits antigos nas refs dos PRs (`refs/pull/N`), que o dono não consegue apagar. Por isso a recomendação é publicar a partir de um repositório novo e limpo.
+  - O backup local feito antes da reescrita também contém a lista e deve ser apagado quando o dono quiser.
 
 ## D-010 · Fontes com termos não localizados: só título + link (Etapa 1, 2026-11-10)
 - **Contexto:** seis fontes passam no `robots.txt`, mas não achei termos de uso com regras de conteúdo. Ao mesmo tempo, quatro publicações proíbem explicitamente scraping ou uso por IA, e o nosso resumo passa por um LLM.

@@ -3,7 +3,7 @@
 This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
 
 ## O projeto
-"Jornal das Seis": jornal pessoal entregue no WhatsApp do dono todo dia às 06:00 (America/Sao_Paulo), sem servidor próprio e com o PC dele desligado. Roda em GitHub Actions agendado e vai para o portfólio dele (trilha AI Engineer). **O objetivo principal é aprender**: automação em nuvem, coleta responsável, APIs de mensagem, LLM com avaliação e Git. Explique cada decisão e não pule etapas.
+"Jornal das Seis": jornal pessoal entregue ao dono todo dia até as 06:00 (America/Sao_Paulo); o WhatsApp é tentado primeiro, mas desde 25/11/2026 a cota do CallMeBot acabou e a edição chega pelo Telegram (D-043); sem servidor próprio e com o PC dele desligado. Roda em GitHub Actions agendado e vai para o portfólio dele (trilha AI Engineer). **O objetivo principal é aprender**: automação em nuvem, coleta responsável, APIs de mensagem, LLM com avaliação e Git. Explique cada decisão e não pule etapas.
 
 Seções: IA, Computadores, Tecnologia, Brasil (governo federal e Congresso), Estado de SP (governo e Alesp), Cidades (5 cidades do dono; a lista **não** vai para arquivos versionados porque indica onde ele mora: fica na memória local do Claude Code e, a partir da Etapa 3, em configuração fora do repositório), Economia (indicadores só da API do Banco Central + notícias), Ofertas (só promoções válidas no Brasil, criada pelo filtro, D-042), Futebol (10 competições do plano gratuito do football-data.org, ver D-012: resultados de ontem e jogos de hoje). Fontes escolhidas e modo de cada uma (resumo ou só título): `docs/fontes.md`.
 
