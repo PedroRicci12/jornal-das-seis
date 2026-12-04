@@ -6,7 +6,7 @@ Jornal pessoal entregue todo dia até as **06:00 (horário de Brasília)**, hoje
 
 Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em nuvem, coleta responsável de dados, integração com APIs de mensagem e uso de LLM com avaliação, registrando cada decisão.
 
-> **Status:** em construção. As Etapas 0 a 8 (fundação, fontes, coletores, futebol, montagem, resumo com LLM, envio com reserva e entrega agendada) estão concluídas; falta a documentação final. Veja o [andamento](#andamento).
+> **Status:** concluído e em uso todo dia. As Etapas 0 a 9 estão concluídas; veja o [andamento](#andamento) e as [lições](#lições).
 
 ## Seções da edição
 1. Notícias de IA
@@ -32,7 +32,26 @@ GitHub Actions (disparo 05:50 pelo cron-job.org; reserva no cron do GitHub)
 - O resumo só pode usar o texto da fonte, e a saída é validada com Pydantic. Haverá um teste de fidelidade numa amostra fixa de notícias.
 - Números de economia vêm só da API do Banco Central.
 
-O diagrama completo entra na Etapa 9.
+### Diagrama
+```mermaid
+flowchart TD
+    A["cron-job.org 05:50<br/>(workflow_dispatch)"] --> W
+    B["cron do GitHub 06:00 e 06:20<br/>(reserva)"] --> W
+    W["GitHub Actions: edicao.yml"] --> T{"edição de hoje já saiu?<br/>ou sobra de ontem?"}
+    T -- sim --> FIM["nada a fazer"]
+    T -- não --> C["coletores: RSS, APIs do BCB,<br/>Senado, Hacker News, football-data.org"]
+    C --> D["deduplicação contra o estado<br/>(branch estado: só hashes e datas)"]
+    D --> F["filtro de ofertas: brasileira vai para Ofertas,<br/>estrangeira sai"]
+    F --> S["seleção: 3 por seção"]
+    S --> G["Gemini Flash-Lite + checagens de fidelidade<br/>(reprovado volta ao trecho da fonte)"]
+    G --> M["montagem e divisão em mensagens"]
+    M --> Z["WhatsApp (CallMeBot)"]
+    Z -- "falha, 403, fila ou sem cota" --> TG["Telegram, edição completa com aviso"]
+    TG -- falha --> E["e-mail"]
+    Z --> R["grava o estado"]
+    TG --> R
+    E --> R
+```
 
 ## Custo zero
 Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial antes de entrar.
@@ -94,7 +113,17 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
   - Seção Ofertas: promoção válida no Brasil fica, estrangeira sai. O filtro foi ajustado a cada caso real (Black Friday, Cyber Monday, "Best … deals").
   - Resumos: novas checagens para grafia impossível ("-ãncia") e decodificação de entidades HTML escritas pelo modelo.
   - Resultado dos 14 dias ([medição](docs/entrega-agendada.md)): 11 dias completos antes das 06:00, 1 atrasado (antes do disparo externo), 1 incompleto (cota do CallMeBot) e 1 adiantado (uma reserva do dia anterior, já corrigida). O disparo externo teve 0 min de atraso em todos os 13 dias.
-- [ ] Etapa 9: documentação final
+- [x] **Etapa 9: documentação final e publicação.**
+  - Diagrama completo, seção de lições e READMEs finais.
+  - Varredura final do histórico (guarda de dados pessoais e gitleaks), sem achados.
+  - Publicação por um repositório novo, com o histórico já limpo. O original, com os PRs antigos, ficou privado e arquivado (D-044).
+
+## Lições
+- **HTTP 200 não quer dizer "entregue".** O CallMeBot cortava mensagens em 768 caracteres, deixava partes na fila (HTTP 210) e, sem cota, respondia 200 sem enviar. Só lendo o corpo da resposta ("Message not sent") deu para acionar o Telegram (D-038, D-043).
+- **Um 403 pode ser o conteúdo, não o volume.** O filtro de segurança do CallMeBot barrava `R$ (` e `’Or (`. As sondas por bissecção do texto acharam a causa depois que as hipóteses de limite de taxa caíram (D-036, D-038).
+- **Agendamento na nuvem atrasa.** O cron do GitHub atrasou até 11 h e descartou execuções. O disparo externo teve 0 min de atraso em 13 dias, e o cron virou reserva com trava de "uma edição por dia" e de "sobra de ontem" (D-037, D-040, [medição](docs/entrega-agendada.md)).
+- **Saída de LLM precisa de checagem determinística.** Número ou nome fora da fonte, grafia impossível ("-ãncia"), entidades HTML e resumos vazios apareceram em edições reais. Checagens baratas devolvem o trecho da fonte em vez de publicar o erro ([avaliação](docs/avaliacao.md)).
+- **Heurística cresce com casos reais.** O filtro de ofertas foi ajustado a cada título que escapou, e cada caso real virou teste antes da correção (D-042).
 
 As decisões, com alternativas e trade-offs, estão em [`docs/decisions.md`](docs/decisions.md).
 
