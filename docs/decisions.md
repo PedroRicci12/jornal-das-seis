@@ -146,6 +146,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Privacidade:** o arquivo guarda **só hashes** (do link canônico e do título normalizado) e datas, nunca título nem link. Um título municipal revelaria a cidade (D-009). Há um teste para isso.
 - **Retenção:** 30 dias. Registros mais antigos são podados.
 - **Quando grava:** a edição **não** grava o estado. Os itens só viram "enviados" depois de um envio bem-sucedido (Etapa 7).
+- **Revisão (16/12, D-046):** para o resumo de domingo, o estado passa a guardar também título, link, fonte, seção e data das notícias **públicas** entregues (IA, Computadores, Tecnologia, Brasil, Estado de SP e Economia), por 14 dias. A seção Cidades **nunca** é guardada: a branch `estado` é pública, e os títulos municipais revelariam onde o dono mora (D-009). Ofertas, Alerta e Futebol também ficam de fora.
 
 ## D-022 · 3 itens por seção (Etapa 5; revisa a D-013)
 - **Contexto:** com o corte observado no CallMeBot (~767 caracteres) e o link completo em cada item, cabem 2 a 3 itens por mensagem.
@@ -441,3 +442,14 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Regra:** o item precisa ser oferta válida no Brasil (D-042), o título precisa citar "Switch 2" e não pode falar de jogos ou acessórios (jogo, game, controle, Joy-Con, Pro Controller, cartão, capa, case, película, acessório, amiibo). Esses continuam em Ofertas.
 - **Na edição:** nova seção "🔔 Alerta: Nintendo Switch 2 em oferta", logo depois do cabeçalho, só com título e link. Ela fica fora do limite de 3 por seção e não ocupa vaga de Ofertas. A deduplicação impede que a mesma oferta volte no dia seguinte.
 - **Limite:** o aviso chega com a edição das 05:50, não na hora em que a oferta sai. Uma oferta publicada só em site que não coletamos passa despercebida.
+
+## D-046 · Resumo da semana aos domingos (Etapa 10, 2026-12-16)
+- **Pedido do dono:** aos domingos, um levantamento do que de mais importante ocorreu na semana; na Economia, só como estava no começo e como terminou.
+- **Escolhas do dono:**
+  - **Formato:** a edição de domingo sai normal e ganha, no fim, o bloco "A semana (seg a sáb)".
+  - **Cidades fora:** montar a semana exige guardar título e link de cada dia na branch `estado`, que é pública (revisão da D-021).
+  - **Destaques escolhidos pelo Gemini:** uma chamada extra no domingo recebe só id, seção e título da semana e devolve só ids, do mais para o menos importante. Alternativa descartada: regra fixa (mais fontes sobre o mesmo fato, depois o mais recente).
+- **Fidelidade:** o modelo não escreve texto. A validação local descarta id inventado ou repetido e limita a 3 por seção; o título e o link mostrados vêm sempre do registro guardado. Erro ou falta de cota: o bloco mostra "Destaques da semana indisponíveis hoje" (não há palpite) e mantém a Economia. Erro temporário ganha 1 nova tentativa em 30 s (D-041).
+- **Economia:** sem requisição a mais. O coletor do BCB já pede 90 dias da série e agora guarda também o primeiro valor desde segunda-feira (`inicio_semana`). O bloco mostra, por exemplo, "Dólar comercial (venda): R$ 5,61 (30/11) → R$ 5,69 (04/12)"; vale também para a Selic. O IPCA é mensal e não entra.
+- **Prompt:** `prompts/semana_v1.md`. No teste com 124 títulos reais de um dia (16/12), a primeira versão ("até 3 por seção") devolveu só 6 destaques; com "exatamente 3 por seção (ou todos, se houver menos)", devolveu 18, 3 por seção, ~6,7 mil tokens de entrada. Registro em `docs/avaliacao.md`.
+- **Limite:** o primeiro domingo depois do merge só tem os dias desde o deploy; a semana fica completa a partir do segundo domingo. O comando `edicao --domingo` mostra o bloco numa prévia local.

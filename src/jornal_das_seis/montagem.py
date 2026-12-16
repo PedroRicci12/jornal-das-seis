@@ -8,13 +8,14 @@ sozinhos no fim de uma mensagem. Formatação do WhatsApp: *negrito*, _itálico_
 import html
 import re
 from dataclasses import dataclass
-from datetime import date
+from datetime import date, timedelta
 from difflib import SequenceMatcher
 from itertools import groupby
 from zoneinfo import ZoneInfo
 
 from jornal_das_seis.coletores.normalizacao import cortar
 from jornal_das_seis.deduplicacao import normalizar_titulo
+from jornal_das_seis.estado import RegistroSemana
 from jornal_das_seis.modelos import Indicador, Item, Partida, Resumo, Secao
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -96,13 +97,44 @@ MESES = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "
 PREFIXOS = {"R$"}
 
 
+def _valor(ind: Indicador, numero: float) -> str:
+    valor = f"{numero:.2f}".replace(".", ",")
+    return f"{ind.unidade} {valor}" if ind.unidade in PREFIXOS else f"{valor} {ind.unidade}"
+
+
 def linha_indicador(ind: Indicador) -> str:
-    valor = f"{ind.valor:.2f}".replace(".", ",")
     ref = ind.data_referencia
     quando = f"{MESES[ref.month - 1]}/{ref.year}" if ind.mensal else f"{ref:%d/%m/%Y}"
-    if ind.unidade in PREFIXOS:
-        return f"{ind.nome}: {ind.unidade} {valor} ({quando})"
-    return f"{ind.nome}: {valor} {ind.unidade} ({quando})"
+    return f"{ind.nome}: {_valor(ind, ind.valor)} ({quando})"
+
+
+def linha_semana(ind: Indicador) -> str | None:
+    """D-046: início x fim da semana. Série mensal (IPCA) não entra."""
+    if ind.mensal or ind.inicio_semana is None or ind.valor_inicio_semana is None:
+        return None
+    inicio = f"{_valor(ind, ind.valor_inicio_semana)} ({ind.inicio_semana:%d/%m})"
+    fim = f"{_valor(ind, ind.valor)} ({ind.data_referencia:%d/%m})"
+    return f"{ind.nome}: {inicio} → {fim}"
+
+
+def blocos_da_semana(
+    hoje: date, destaques: list[RegistroSemana] | None, indicadores: list[Indicador]
+) -> list[Bloco]:
+    """D-046: bloco do domingo, de segunda (hoje - 6) a sábado (hoje - 1)."""
+    inicio, fim = hoje - timedelta(days=6), hoje - timedelta(days=1)
+    blocos = [Bloco(f"*A semana ({inicio:%d/%m} a {fim:%d/%m})*", cabecalho=True)]
+    if destaques is None:
+        blocos.append(Bloco("_Destaques da semana indisponíveis hoje_"))
+    else:
+        for secao in Secao:
+            da_secao = [r for r in destaques if r.secao == secao]
+            if da_secao:
+                blocos.append(Bloco(f"_{NOMES_SECOES[secao]}_", cabecalho=True))
+                blocos.extend(Bloco(f"• *{r.titulo}*\n{r.link}") for r in da_secao)
+    economia = [linha for i in indicadores if (linha := linha_semana(i))]
+    if economia:
+        blocos.append(Bloco("_Economia: início x fim da semana_\n" + "\n".join(economia)))
+    return blocos
 
 
 # Resumo "quase igual" ao título não acrescenta nada e ocupa espaço (decisão de 12/11).
@@ -133,6 +165,7 @@ def montar_blocos(
     indicadores: list[Indicador],
     partidas: list[Partida],
     falhas: list[str],
+    semana: list[Bloco] | None = None,
 ) -> list[Bloco]:
     blocos = [Bloco(f"*Jornal das Seis* · {DIAS[hoje.weekday()]}, {hoje:%d/%m/%Y}")]
     for secao in Secao:
@@ -151,6 +184,8 @@ def montar_blocos(
         if conteudo:  # seção vazia é omitida
             blocos.append(Bloco(f"*{NOMES_SECOES[secao]}*", cabecalho=True))
             blocos.extend(conteudo)
+    if semana:  # D-046: só aos domingos
+        blocos.extend(semana)
     if falhas:
         blocos.append(Bloco(f"_Fontes indisponíveis hoje: {', '.join(falhas)}_"))
     return blocos

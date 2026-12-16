@@ -19,6 +19,8 @@ Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em n
 8. Ofertas: só promoções válidas no Brasil (preço em R$ ou loja que vende aqui), só título e link. Oferta do console Nintendo Switch 2 vira um alerta no topo da edição
 9. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org, com links de "onde assistir" (agenda do ge e lives da Cazé TV) quando há jogo no dia
 
+Aos domingos, a edição termina com **A semana**: os destaques de segunda a sábado de cada seção, escolhidos pelo Gemini entre os títulos já enviados (a seção Cidades fica de fora), e a Economia com o valor do começo e do fim da semana.
+
 ## Como funciona
 ```
 GitHub Actions (disparo 05:50 pelo cron-job.org; reserva no cron do GitHub)

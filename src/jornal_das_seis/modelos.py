@@ -54,6 +54,9 @@ class Indicador(BaseModel):
     fonte: str
     link: HttpUrl
     mensal: bool = False  # série mensal: data_referencia é o mês (IPCA de set = 01/09)
+    # D-046: primeiro valor da semana (desde segunda), para o resumo de domingo
+    inicio_semana: date | None = None
+    valor_inicio_semana: float | None = None
 
 
 class Partida(BaseModel):

@@ -1,8 +1,9 @@
 """Estado: o que já foi enviado (D-021).
 
-Guarda SÓ hashes e datas, nunca título nem link: um título municipal
-revelaria a cidade (D-009). No Actions, o arquivo vive na branch `estado`
-(Etapa 8); localmente, em .estado/enviados.json (fora do Git).
+Para a deduplicação, guarda SÓ hashes e datas. D-046 (resumo da semana): guarda
+também título e link das seções públicas de notícia, por 14 dias. NUNCA da seção
+Cidades: um título municipal revelaria onde o dono mora (D-009), e a branch
+`estado` é pública. Localmente, o arquivo fica em .estado/enviados.json (fora do Git).
 """
 
 import json
@@ -12,10 +13,32 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from jornal_das_seis.deduplicacao import hash_titulo
-from jornal_das_seis.modelos import Item
+from jornal_das_seis.modelos import Item, Secao
 
 RETENCAO = timedelta(days=30)
+RETENCAO_SEMANA = timedelta(days=14)
 ARQUIVO_LOCAL = Path(".estado/enviados.json")
+# D-046: só estas seções entram no resumo da semana (Cidades, Ofertas, Alerta e
+# Futebol ficam de fora; Cidades por privacidade).
+SECOES_DA_SEMANA = (
+    Secao.IA,
+    Secao.COMPUTADORES,
+    Secao.TECNOLOGIA,
+    Secao.BRASIL,
+    Secao.SAO_PAULO,
+    Secao.ECONOMIA,
+)
+
+
+class RegistroSemana(BaseModel):
+    """Notícia pública entregue num dia, para o resumo de domingo (D-046)."""
+
+    id: str
+    data: date
+    secao: Secao
+    titulo: str
+    link: str
+    fonte: str
 
 
 class ErroEstado(Exception):
@@ -28,6 +51,7 @@ class Estado(BaseModel):
     # D-037: data (Brasília) da última edição entregue. A execução de reserva
     # do workflow usa isto para não mandar a mesma edição duas vezes.
     ultima_edicao: date | None = None
+    semana: list[RegistroSemana] = []
 
     @classmethod
     def carregar(cls, caminho: Path) -> Estado:
@@ -51,10 +75,31 @@ class Estado(BaseModel):
             self.links[item.id] = hoje
             self.titulos[hash_titulo(item.titulo)] = hoje
 
+    def registrar_semana(self, itens: list[Item], hoje: date) -> None:
+        ja = {r.id for r in self.semana}
+        for item in itens:
+            if item.secao in SECOES_DA_SEMANA and item.id not in ja:
+                self.semana.append(
+                    RegistroSemana(
+                        id=item.id,
+                        data=hoje,
+                        secao=item.secao,
+                        titulo=item.titulo,
+                        link=str(item.link),
+                        fonte=item.fonte,
+                    )
+                )
+                ja.add(item.id)
+
+    def da_semana(self, hoje: date) -> list[RegistroSemana]:
+        """De segunda a sábado: os 6 dias antes de hoje (domingo)."""
+        return [r for r in self.semana if hoje - timedelta(days=6) <= r.data < hoje]
+
     def podar(self, hoje: date) -> None:
         limite = hoje - RETENCAO
         self.links = {k: d for k, d in self.links.items() if d >= limite}
         self.titulos = {k: d for k, d in self.titulos.items() if d >= limite}
+        self.semana = [r for r in self.semana if r.data >= hoje - RETENCAO_SEMANA]
 
     def salvar(self, caminho: Path) -> None:
         caminho.parent.mkdir(parents=True, exist_ok=True)

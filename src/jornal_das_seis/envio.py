@@ -19,7 +19,7 @@ from jornal_das_seis.canais.email import CanalEmail
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
-from jornal_das_seis.edicao import gerar_edicao
+from jornal_das_seis.edicao import SeletorIndisponivel, gerar_edicao
 from jornal_das_seis.entrega import (
     INTERVALOS,
     AoRecusar,
@@ -33,7 +33,7 @@ from jornal_das_seis.log import configurar_logs
 from jornal_das_seis.montagem import FUSO, LIMITE_MENSAGEM
 from jornal_das_seis.privacidade import Alvos, alvos_da_config, redigir_com_alvos
 from jornal_das_seis.resumidor import ResumidorSemResumo
-from jornal_das_seis.resumidores.gemini import ResumidorGemini
+from jornal_das_seis.resumidores.gemini import ResumidorGemini, SeletorSemanalGemini
 
 log = logging.getLogger("jornal_das_seis.envio")
 
@@ -163,7 +163,19 @@ def enviar(
             resumidor = ResumidorGemini(config.gemini_api_key, cliente)
         else:
             resumidor = ResumidorSemResumo()
-        edicao = gerar_edicao(coleta, Estado.carregar(caminho_estado), resumidor, hoje, limite)
+        seletor = (
+            SeletorSemanalGemini(config.gemini_api_key, cliente)
+            if config.gemini_api_key
+            else SeletorIndisponivel()
+        )  # D-046: só é usado aos domingos
+        edicao = gerar_edicao(
+            coleta,
+            Estado.carregar(caminho_estado),
+            resumidor,
+            hoje,
+            limite,
+            seletor_semana=seletor,
+        )
         log.info(
             "coleta: %d itens, %d indicadores, %d partidas, %d fontes com falha; edição: %d itens",
             len(coleta.itens),

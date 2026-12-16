@@ -16,7 +16,12 @@ from jornal_das_seis.canais.email import CanalEmail
 from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
-from jornal_das_seis.edicao import exportar_fontes, formatar_edicao, gerar_edicao
+from jornal_das_seis.edicao import (
+    SeletorIndisponivel,
+    exportar_fontes,
+    formatar_edicao,
+    gerar_edicao,
+)
 from jornal_das_seis.envio import enviar as executar_envio
 from jornal_das_seis.estado import ARQUIVO_LOCAL, Estado
 from jornal_das_seis.fontes import carregar_todas_fontes
@@ -26,7 +31,7 @@ from jornal_das_seis.modelos import Secao
 from jornal_das_seis.montagem import LIMITE_MENSAGEM
 from jornal_das_seis.privacidade import alvos_da_config, redigir_com_alvos
 from jornal_das_seis.resumidor import ResumidorSemResumo
-from jornal_das_seis.resumidores.gemini import ResumidorGemini
+from jornal_das_seis.resumidores.gemini import ResumidorGemini, SeletorSemanalGemini
 from jornal_das_seis.texto_teste import MINIMO, gerar_texto_teste, tamanho_na_url
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -175,6 +180,9 @@ def main(argv: list[str] | None = None) -> int:
     ed.add_argument(
         "--com-fontes", type=Path, help="grava fonte x resumo neste arquivo (para o revisor)"
     )
+    ed.add_argument(
+        "--domingo", action="store_true", help="mostra o bloco da semana mesmo fora do domingo"
+    )
 
     env = sub.add_parser(
         "enviar", help="monta e ENTREGA a edição (só com --confirmar); grava estado se der certo"
@@ -229,7 +237,9 @@ def main(argv: list[str] | None = None) -> int:
             agendado_para=args.agendado_para,
         )
     if args.comando == "edicao":
-        return edicao(args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes)
+        return edicao(
+            args.fontes, args.estado, args.limite, args.sem_llm, args.com_fontes, args.domingo
+        )
     if args.comando == "enviar-teste":
         return enviar_teste(args.canal, args.tamanho, args.mostrar_resposta, args.sem_acentos)
     if args.comando == "coletar":
@@ -255,6 +265,7 @@ def edicao(
     limite: int,
     sem_llm: bool = False,
     com_fontes: Path | None = None,
+    domingo: bool = False,
 ) -> int:
     """Edição local: coleta real, resumo com o Gemini (se houver chave e não for
     --sem-llm), sem envio e sem gravar estado."""
@@ -270,14 +281,18 @@ def edicao(
         )
         if sem_llm or not config.gemini_api_key:
             resumidor = ResumidorSemResumo()
+            seletor = SeletorIndisponivel()
         else:
             resumidor = ResumidorGemini(config.gemini_api_key, cliente)
+            seletor = SeletorSemanalGemini(config.gemini_api_key, cliente)
         resultado = gerar_edicao(
             coleta,
             Estado.carregar(caminho_estado),
             resumidor,
             agora.astimezone(FUSO).date(),
             limite=limite,
+            seletor_semana=seletor,
+            domingo=True if domingo else None,
         )
     sys.stdout.reconfigure(encoding="utf-8")
     print(formatar_edicao(resultado, limite))

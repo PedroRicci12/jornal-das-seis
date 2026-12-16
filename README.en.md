@@ -21,6 +21,8 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 8. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only. A deal on the Nintendo Switch 2 console becomes an alert at the top of the edition
 9. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
 
+On Sundays the edition ends with **The week**: the Monday-to-Saturday highlights of each section, picked by Gemini from headlines already sent (the Cities section is left out), and the economy figures at the start and end of the week.
+
 ## How it works
 ```
 GitHub Actions (triggered at 05:50 by cron-job.org; GitHub cron as backup)
