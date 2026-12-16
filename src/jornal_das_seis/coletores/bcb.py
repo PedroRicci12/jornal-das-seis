@@ -49,10 +49,11 @@ class ColetorBCB:
         if not validos:
             raise ErroColeta("sem dados até hoje")
         data, valor_bruto = max(validos)
-        try:
-            valor = float(str(valor_bruto).replace(",", "."))
-        except ValueError:
-            raise ErroColeta("formato inesperado") from None
+        valor = _numero(valor_bruto)
+        # D-046: primeiro valor desde a segunda-feira (hoje - 6 no domingo), da mesma
+        # resposta: nenhuma requisição a mais.
+        da_semana = [(d, v) for d, v in validos if d >= hoje - timedelta(days=6)]
+        inicio = min(da_semana) if da_semana else None
         return [
             Indicador(
                 nome=self.fonte.nome,
@@ -62,5 +63,14 @@ class ColetorBCB:
                 fonte="Banco Central do Brasil (SGS)",
                 link=self.fonte.url,
                 mensal=self.fonte.mensal,
+                inicio_semana=inicio[0] if inicio else None,
+                valor_inicio_semana=_numero(inicio[1]) if inicio else None,
             )
         ]
+
+
+def _numero(bruto: object) -> float:
+    try:
+        return float(str(bruto).replace(",", "."))
+    except ValueError:
+        raise ErroColeta("formato inesperado") from None

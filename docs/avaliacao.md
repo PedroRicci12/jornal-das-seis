@@ -38,3 +38,11 @@ Revisão feita só com o título e o trecho de cada item, sem conhecimento exter
 - **Não eram as fontes:** `limpar_html` já decodifica o HTML codificado duas vezes dos feeds da Agência Brasil, do Senado e da Câmara (testes novos em `test_coletor_rss.py`).
 - **Correção:** o resumo do modelo passa por `html.unescape` antes das checagens. Decodificar não muda palavras nem sentido; o dono escolheu decodificar em vez de reprovar.
 - O prompt e o modelo não mudaram, então a avaliação da amostra fixa não foi refeita.
+
+## Seletor da semana: prompt `semana_v1` (2026-12-16)
+- **O que faz:** escolhe ids dos destaques da semana (D-046). Não escreve texto, então as checagens de fidelidade do resumo não se aplicam; a validação é estrutural (id existe, sem repetição, até 3 por seção).
+- **Teste manual com títulos reais:** 124 títulos públicos coletados em 16/12, como se fossem a semana.
+  - Versão "até 3 por seção": 6 destaques, várias seções sem nenhum.
+  - Versão final "exatamente 3 por seção (ou todos)": 18 destaques, 3 por seção, ~6,7 mil tokens de entrada e ~400 de saída. As escolhas foram plausíveis (ex.: imposto sobre big techs, Orçamento de 2027, intervenção nas linhas 8 e 9 da CPTM).
+  - Observação: o mesmo fato pode aparecer em duas seções (o imposto sobre big techs em Tecnologia e em Economia); o prompt só pede para evitar repetição dentro da seção.
+- **A conferir:** a primeira seleção de um domingo real.
