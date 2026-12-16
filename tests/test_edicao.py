@@ -125,3 +125,27 @@ def test_gerar_edicao_nao_altera_o_estado():
     estado = Estado()
     gerar_edicao(_coleta(), estado, ResumidorSemResumo(), HOJE)
     assert estado.links == {} and estado.titulos == {}
+
+
+def test_alerta_switch2_vem_no_topo_e_nao_ocupa_vaga_de_ofertas():
+    """D-045: o alerta aparece logo depois do cabeçalho, fora do limite de 3 por seção."""
+    itens = [
+        _item(n, secao=Secao.COMPUTADORES, titulo=f"SSD {n} em promoção no Mercado Livre")
+        for n in range(1, 4)
+    ]
+    itens.append(
+        _item(
+            9,
+            secao=Secao.TECNOLOGIA,
+            titulo="Nintendo Switch 2 tem uma das melhores ofertas até hoje na Amazon",
+        )
+    )
+    edicao = gerar_edicao(ResultadoColeta(itens=itens), Estado(), ResumidorSemResumo(), HOJE)
+    assert [i.secao for i in edicao.itens].count(Secao.OFERTAS) == 3
+    assert edicao.itens[0].id == "id9" and edicao.itens[0].secao == Secao.ALERTA
+    texto = chr(10).join(edicao.mensagens)
+    assert (
+        texto.index("*Jornal das Seis*")
+        < texto.index("Alerta: Nintendo Switch 2")
+        < (texto.index("*Ofertas (válidas no Brasil)*"))
+    )

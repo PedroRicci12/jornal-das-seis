@@ -18,7 +18,7 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 5. São Paulo State: state government and legislative assembly (Alesp)
 6. Cities: news and official acts from 5 cities chosen by the owner (the list is kept out of the repository)
 7. Economy: Central Bank of Brazil indicators + news
-8. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only
+8. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only. A deal on the Nintendo Switch 2 console becomes an alert at the top of the edition
 9. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
 
 ## How it works

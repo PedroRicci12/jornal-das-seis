@@ -12,6 +12,8 @@ Idioma = Literal["pt", "en"]
 
 
 class Secao(StrEnum):
+    # D-045: alerta de oferta do Switch 2, criado pelo filtro; primeira para vir no topo
+    ALERTA = "alerta"
     IA = "ia"
     COMPUTADORES = "computadores"
     TECNOLOGIA = "tecnologia"

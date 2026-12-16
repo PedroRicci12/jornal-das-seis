@@ -450,3 +450,73 @@ def test_best_sem_deals_continua_noticia():
 
     titulo = "Best Buy reports record quarterly earnings"
     assert classificar_promocao(titulo, "https://x.example/business/1") == "noticia"
+
+
+# --- D-045 (16/12): alerta de oferta do Nintendo Switch 2 ----------------------------
+
+
+@pytest.mark.parametrize(
+    ("titulo", "link"),
+    [
+        (  # título real de 25/11 (Tecnoblog Achados)
+            "Black Week: Nintendo Switch 2 tem uma das melhores ofertas até hoje na Amazon",
+            "https://tecnoblog.net/achados/black-week-nintendo-switch-2-tem-uma-das-melhores-"
+            "ofertas-ate-hoje-na-amazon/",
+        ),
+        ("Switch 2 em promoção no Mercado Livre com frete grátis", "https://x.example/n/1"),
+    ],
+)
+def test_oferta_brasileira_do_console_switch2_vira_alerta(titulo, link):
+    from jornal_das_seis.filtros import tratar_promocoes
+
+    item = Item(
+        id="1",
+        secao=Secao.TECNOLOGIA,
+        fonte="F",
+        titulo=titulo,
+        link=link,
+        trecho="trecho",
+        modo="resumo",
+    )
+    [tratado] = tratar_promocoes([item])
+    assert tratado.secao == Secao.ALERTA and tratado.modo == "titulo"
+
+
+@pytest.mark.parametrize(
+    ("titulo", "secao_esperada"),
+    [
+        ("Jogos de Nintendo Switch 2 em oferta na Amazon", Secao.OFERTAS),
+        ("Controle Pro do Switch 2 em promoção no Magalu", Secao.OFERTAS),
+        ("Jogos de PlayStation em oferta por menos de R$ 25 neste Fim de Ano", Secao.OFERTAS),
+        ("Kirby and the World Beyond inicia pré-venda no Nintendo Switch 2", Secao.TECNOLOGIA),
+    ],
+)
+def test_jogos_acessorios_e_noticias_nao_viram_alerta(titulo, secao_esperada):
+    from jornal_das_seis.filtros import tratar_promocoes
+
+    item = Item(
+        id="1",
+        secao=Secao.TECNOLOGIA,
+        fonte="F",
+        titulo=titulo,
+        link="https://x.example/n/1",
+        trecho="trecho",
+        modo="resumo",
+    )
+    [tratado] = tratar_promocoes([item])
+    assert tratado.secao == secao_esperada
+
+
+def test_oferta_estrangeira_de_switch2_continua_saindo():
+    from jornal_das_seis.filtros import tratar_promocoes
+
+    item = Item(
+        id="1",
+        secao=Secao.COMPUTADORES,
+        fonte="F",
+        titulo="Nintendo Switch 2 deals: save $50 at Amazon",
+        link="https://x.example/n/1",
+        trecho="trecho",
+        modo="titulo",
+    )
+    assert tratar_promocoes([item]) == []

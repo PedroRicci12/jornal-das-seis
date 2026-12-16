@@ -432,3 +432,12 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Depois da publicação, o trabalho continua no público:** a pasta local aponta para ele (`origin`), e os hooks e o CI (gitleaks) continuam valendo para cada commit novo.
 - **Ordem:** criar o novo como privado, cadastrar os secrets, incluir o repositório no token do cron-job.org (a URL não muda, porque o nome é o mesmo), arquivar o antigo e esperar a edição do dia seguinte pelo novo. Só então torná-lo público.
 - **Cuidado:** em repositório público, o GitHub desativa o `schedule` depois de 60 dias sem commits. O disparo principal (cron-job.org → `workflow_dispatch`) não é afetado. Só as reservas param, e voltam com qualquer commit.
+
+## D-045 · Alerta de oferta do Nintendo Switch 2 (Etapa 10, 2026-12-16)
+- **Pedido do dono:** ser avisado quando houver um desconto expressivo no Nintendo Switch 2.
+- **Fonte dos preços:** não consultamos lojas. Os termos da Amazon e da KaBuM proíbem coleta automática, e serviços de histórico de preço não têm API gratuita e oficial. O alerta usa as ofertas que os sites que já coletamos publicam (Tecnoblog Achados, Adrenaline, Olhar Digital).
+- **Alternativas:** preço abaixo de um teto escolhido pelo dono; só títulos com "menor preço" ou desconto grande; qualquer oferta brasileira do console.
+- **Escolha do dono:** **qualquer oferta brasileira do console.** Muitos títulos não trazem preço ("uma das melhores ofertas até hoje"), então o dono julga pelo link.
+- **Regra:** o item precisa ser oferta válida no Brasil (D-042), o título precisa citar "Switch 2" e não pode falar de jogos ou acessórios (jogo, game, controle, Joy-Con, Pro Controller, cartão, capa, case, película, acessório, amiibo). Esses continuam em Ofertas.
+- **Na edição:** nova seção "🔔 Alerta: Nintendo Switch 2 em oferta", logo depois do cabeçalho, só com título e link. Ela fica fora do limite de 3 por seção e não ocupa vaga de Ofertas. A deduplicação impede que a mesma oferta volte no dia seguinte.
+- **Limite:** o aviso chega com a edição das 05:50, não na hora em que a oferta sai. Uma oferta publicada só em site que não coletamos passa despercebida.

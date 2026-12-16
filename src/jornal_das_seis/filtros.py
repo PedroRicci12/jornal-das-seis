@@ -147,6 +147,21 @@ def classificar_promocao(titulo: str, link: str = "") -> Classe:
     return "sem_sinal"
 
 
+# D-045 (16/12): o dono quer ser avisado de qualquer oferta brasileira do CONSOLE
+# Switch 2. Jogos e acessórios para o Switch 2 continuam em Ofertas.
+SWITCH_2 = re.compile(r"\bswitch\s*2\b", re.IGNORECASE)
+NAO_E_O_CONSOLE = re.compile(
+    r"\b(?:jogos?|games?|controles?|joy-?cons?|pro controller|cart[aã]o|cart[oõ]es|capas?|cases?"
+    r"|pel[ií]culas?|acess[oó]rios?|amiibos?)\b",
+    re.IGNORECASE,
+)
+
+
+def eh_oferta_switch2(titulo: str) -> bool:
+    """Só para títulos já classificados como oferta brasileira."""
+    return bool(SWITCH_2.search(titulo)) and not NAO_E_O_CONSOLE.search(titulo)
+
+
 def eh_promocao(titulo: str, link: str = "") -> bool:
     return classificar_promocao(titulo, link) != "noticia"
 
@@ -160,5 +175,6 @@ def tratar_promocoes(itens: list[Item]) -> list[Item]:
         if classe == "noticia":
             resultado.append(item)
         elif classe == "brasil":
-            resultado.append(item.model_copy(update={"secao": Secao.OFERTAS, "modo": "titulo"}))
+            secao = Secao.ALERTA if eh_oferta_switch2(item.titulo) else Secao.OFERTAS
+            resultado.append(item.model_copy(update={"secao": secao, "modo": "titulo"}))
     return resultado
