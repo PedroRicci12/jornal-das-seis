@@ -21,6 +21,9 @@ def selecionar(itens: list[Item], por_secao: int = ITENS_POR_SECAO) -> list[Item
 
     escolhidos: list[Item] = []
     for secao in Secao:  # ordem fixa das seções
+        if secao == Secao.ALERTA:  # D-045: alerta não tem limite de vagas
+            escolhidos.extend(item for lista in por_fonte.get(secao, {}).values() for item in lista)
+            continue
         filas = [
             sorted(lista, key=lambda i: i.publicado_em or _SEM_DATA, reverse=True)
             for lista in por_fonte.get(secao, {}).values()

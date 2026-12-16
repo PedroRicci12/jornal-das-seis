@@ -16,7 +16,7 @@ Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em n
 5. Estado de São Paulo: governo estadual e Alesp
 6. Cidades: notícias e atos oficiais de 5 cidades escolhidas pelo dono (a lista fica fora do repositório)
 7. Economia: indicadores do Banco Central + notícias
-8. Ofertas: só promoções válidas no Brasil (preço em R$ ou loja que vende aqui), só título e link
+8. Ofertas: só promoções válidas no Brasil (preço em R$ ou loja que vende aqui), só título e link. Oferta do console Nintendo Switch 2 vira um alerta no topo da edição
 9. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org, com links de "onde assistir" (agenda do ge e lives da Cazé TV) quando há jogo no dia
 
 ## Como funciona
