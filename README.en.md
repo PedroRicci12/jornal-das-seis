@@ -21,7 +21,7 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 8. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only. A deal on the Nintendo Switch 2 console becomes an alert at the top of the edition
 9. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
 
-On Sundays the edition ends with **The week**: the Monday-to-Saturday highlights of each section, picked by Gemini from headlines already sent (the Cities section is left out), and the economy figures at the start and end of the week.
+On Sundays, **The week** arrives as a separate message: one paragraph per area (Brazil, São Paulo State, Economy and world, AI), built from the daily summaries that already passed the faithfulness checks, with Gemini only picking the highlights among the news that may go through the LLM; the week's Computers and Technology headlines; and the economy figures at the start and end of the week. The Cities section is left out.
 
 ## How it works
 ```

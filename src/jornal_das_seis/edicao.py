@@ -6,11 +6,10 @@ Não grava o estado: os itens só viram "enviados" depois que o envio der certo
 
 from dataclasses import dataclass, field
 from datetime import date
-from typing import Protocol
 
 from jornal_das_seis.coletores.base import ResultadoColeta
 from jornal_das_seis.deduplicacao import deduplicar
-from jornal_das_seis.estado import Estado, RegistroSemana
+from jornal_das_seis.estado import Estado
 from jornal_das_seis.filtros import tratar_promocoes
 from jornal_das_seis.modelos import Item, Resumo
 from jornal_das_seis.montagem import (
@@ -22,21 +21,8 @@ from jornal_das_seis.montagem import (
 )
 from jornal_das_seis.resumidor import Resumidor
 from jornal_das_seis.selecao import ITENS_POR_SECAO, selecionar
+from jornal_das_seis.semana import RedatorSemanal, montar_semana
 from jornal_das_seis.texto_teste import tamanho_na_url
-
-
-class SeletorSemanal(Protocol):
-    """D-046: escolhe os destaques da semana; None = indisponível."""
-
-    def escolher(self, registros: list[RegistroSemana]) -> list[RegistroSemana] | None: ...
-
-
-class SeletorIndisponivel:
-    """Sem chave do Gemini: o bloco da semana sai só com a Economia."""
-
-    def escolher(self, registros: list[RegistroSemana]) -> list[RegistroSemana] | None:
-        return None
-
 
 DOMINGO = 6
 
@@ -57,7 +43,7 @@ def gerar_edicao(
     hoje: date,
     limite: int = LIMITE_MENSAGEM,
     por_secao: int = ITENS_POR_SECAO,
-    seletor_semana: SeletorSemanal | None = None,
+    redator_semana: RedatorSemanal | None = None,
     domingo: bool | None = None,
 ) -> Edicao:
     """`domingo` força (ou impede) o bloco da semana; padrão: o dia da semana de `hoje`."""
@@ -68,9 +54,9 @@ def gerar_edicao(
     resumos = {r.item_id: r for r in resumidor.resumir([i for i in itens if i.modo == "resumo"])}
     eh_domingo = hoje.weekday() == DOMINGO if domingo is None else domingo
     semana = None
-    if eh_domingo and seletor_semana is not None:
-        destaques = seletor_semana.escolher(estado.da_semana(hoje))
-        semana = blocos_da_semana(hoje, destaques, coleta.indicadores)
+    if eh_domingo and redator_semana is not None:
+        resumo_semana = montar_semana(estado.da_semana(hoje), redator_semana)
+        semana = blocos_da_semana(hoje, resumo_semana, coleta.indicadores)
     blocos = montar_blocos(
         hoje,
         itens,

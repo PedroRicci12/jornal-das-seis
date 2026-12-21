@@ -73,6 +73,7 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - **entrar sem LLM**.
 - **Escolha:** entram no modo **título**, só com título e link. O conteúdo não vai para o Gemini. Fontes cujos termos proíbem coleta ou IA ficam de fora.
 - **Revisão:** se uma fonte publicar termos permitindo, ela pode passar para o modo **resumo**.
+- **Revisão (21/12):** o resumo da semana da D-046 (versão de 16/12) mandava ao Gemini também os **títulos** das fontes deste modo, o que fere esta decisão. Corrigido na revisão da D-046: só itens do modo resumo vão ao LLM, com teste de regressão.
 
 ## D-011 · Português e inglês (Etapa 1)
 - **Escolha:** inglês é aceito em IA, Tecnologia, Computadores e Economia internacional. O resumo sai sempre em português.
@@ -453,3 +454,12 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Economia:** sem requisição a mais. O coletor do BCB já pede 90 dias da série e agora guarda também o primeiro valor desde segunda-feira (`inicio_semana`). O bloco mostra, por exemplo, "Dólar comercial (venda): R$ 5,61 (30/11) → R$ 5,69 (04/12)"; vale também para a Selic. O IPCA é mensal e não entra.
 - **Prompt:** `prompts/semana_v1.md`. No teste com 124 títulos reais de um dia (16/12), a primeira versão ("até 3 por seção") devolveu só 6 destaques; com "exatamente 3 por seção (ou todos, se houver menos)", devolveu 18, 3 por seção, ~6,7 mil tokens de entrada. Registro em `docs/avaliacao.md`.
 - **Limite:** o primeiro domingo depois do merge só tem os dias desde o deploy; a semana fica completa a partir do segundo domingo. O comando `edicao --domingo` mostra o bloco numa prévia local.
+- **Revisão (21/12): mensagem própria e parágrafos por área.** O primeiro bloco real (20/12) colava título e link no fim da edição. O dono pediu a semana numa mensagem nova e um resumo em parágrafos por assunto, no estilo dos resumos do radar.fin.
+  - **Correção da D-010:** a versão de 16/12 mandava ao Gemini também os títulos das fontes do modo título. Agora o estado guarda `modo`, `texto` e `resumido`, e só registros do modo resumo vão ao LLM (teste de regressão). Registros antigos, sem esses campos, viram "só título".
+  - **Escolhas do dono:** um parágrafo por área fixa (Brasil, Estado de SP, Economia e mundo, IA); Computadores e Tecnologia, que só têm fontes do modo título, entram em "Também na semana" com até 3 títulos por regra fixa (mais recentes, rodízio entre fontes), sem LLM.
+  - **Primeira tentativa, descartada:** o Gemini escrevia o parágrafo livre, checado por `checar_resumo`. No teste com textos reais de 21/12, o subagente revisor achou 2 afirmações sem apoio no parágrafo de Brasil ("defendeu a soberania", palavra que não está na fonte; o anúncio dos shows da posse atribuído a Lula, quando foi da coordenação) e 4 exageros (ex.: "levou" no lugar de "vai levar"). As checagens automáticas não pegam esse tipo de erro.
+  - **Escolha do dono depois da revisão:** **o parágrafo é montado com os resumos diários que já passaram pela fidelidade** (ou com o título, se o item saiu sem resumo). O Gemini só escolhe e ordena até 3 itens por área e devolve ids; nenhum texto novo do modelo. Menos fluido, tão confiável quanto a edição diária. Alternativas descartadas: texto livre + um segundo Gemini como juiz (o juiz também erra); texto livre como estava.
+  - **Falha:** id inventado ou de outra área é descartado; erro ou falta de cota faz a área cair para até 3 títulos + link, sem palpite.
+  - **Mensagem própria:** `Bloco.nova_mensagem` fecha a mensagem atual antes da semana (WhatsApp e Telegram); no e-mail, que é uma mensagem só, entra um divisor. Parágrafo longo é quebrado entre frases para caber nas mensagens de 640.
+  - **Checagem de nomes (vale também para a edição diária):** nome com hífen ("GPT-Ada") dava falso positivo porque a normalização o separa em duas palavras; agora basta cada parte estar na fonte. Nome traduzido continua reprovado.
+  - Prompt `semana_v2` (o `semana_v1` saiu). Testes manuais em `docs/avaliacao.md`.

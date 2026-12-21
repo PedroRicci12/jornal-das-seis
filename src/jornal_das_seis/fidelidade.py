@@ -59,7 +59,9 @@ def checar_resumo(resumo: str, titulo: str, trecho: str, limite: int) -> list[st
 
     palavras_fonte = set(normalizar_titulo(fonte).split())
     for nome in _nomes_proprios(resumo):
-        if normalizar_titulo(nome) not in palavras_fonte:
+        # 21/12: "GPT-Ada" normalizado vira "gpt ada"; basta cada parte estar na fonte.
+        partes = normalizar_titulo(nome).split()
+        if not partes or not all(parte in palavras_fonte for parte in partes):
             motivos.append(f"nome sem apoio na fonte: {nome}")
 
     fonte_minuscula = fonte.lower()

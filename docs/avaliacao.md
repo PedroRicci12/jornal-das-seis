@@ -46,3 +46,11 @@ Revisão feita só com o título e o trecho de cada item, sem conhecimento exter
   - Versão final "exatamente 3 por seção (ou todos)": 18 destaques, 3 por seção, ~6,7 mil tokens de entrada e ~400 de saída. As escolhas foram plausíveis (ex.: imposto sobre big techs, Orçamento de 2027, intervenção nas linhas 8 e 9 da CPTM).
   - Observação: o mesmo fato pode aparecer em duas seções (o imposto sobre big techs em Tecnologia e em Economia); o prompt só pede para evitar repetição dentro da seção.
 - **A conferir:** a primeira seleção de um domingo real.
+
+## Resumo da semana em parágrafos: prompt `semana_v2` (2026-12-21)
+- **Tentativa 1, texto livre do Gemini** (um parágrafo por área, checado por `checar_resumo` contra os textos da área), com textos reais de 21/12:
+  - as checagens automáticas aprovaram 4 de 4 parágrafos, depois de corrigir o falso positivo de nome com hífen ("GPT-Ada");
+  - **revisão do subagente revisor-fidelidade: 20 ok, 4 exageros, 2 sem apoio.** Economia saiu perfeito. Brasil teve 2 afirmações sem apoio ("defendeu a soberania", palavra ausente da fonte; o anúncio dos shows da posse atribuído a Lula, quando foi da coordenação). Exageros: "levou" no lugar de "vai levar" (SP), um pronunciamento de um senador virou "o Congresso debateu", "debateu" no lugar de "aprovou" e "A OpenAI apresentou" deduzido do nome do produto;
+  - conclusão: num texto de várias frases, o modelo troca quem fez, o tempo verbal e o alcance do fato, e as checagens de números e nomes não pegam isso.
+- **Versão final (escolha do dono):** o Gemini só escolhe e ordena até 3 ids por área; o parágrafo junta os resumos diários já aprovados pela fidelidade (ou o título, se o item saiu sem resumo). Rodada real de 21/12 (15 itens do modo resumo): 3 de 3 parágrafos montados, ~1,2 mil tokens de entrada. Um item sem resumo aprovado entrou pelo título em inglês ("Introducing OpenAI Voyager."), o que é fiel, mas menos fluido.
+- **Erros temporários:** o Gemini respondeu HTTP 503 em várias chamadas do dia; com 2 falhas seguidas, a área caiu para a lista de títulos, como previsto.

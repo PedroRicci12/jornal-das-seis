@@ -26,7 +26,7 @@ from pydantic import BaseModel, SecretStr, ValidationError
 from jornal_das_seis.estado import RegistroSemana
 from jornal_das_seis.fidelidade import checar_resumo
 from jornal_das_seis.http import USER_AGENT
-from jornal_das_seis.modelos import Item, Resumo
+from jornal_das_seis.modelos import Item, Resumo, Secao
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 API_REVISION = "2026-05-20"
@@ -256,96 +256,145 @@ class ResumidorGemini:
         return aprovados
 
 
-# --- D-046: destaques da semana (domingo) ------------------------------------------
+# --- D-046 (revisão de 21/12): parágrafos da semana (domingo) ----------------------
+# Escolha do dono depois da revisão de fidelidade: o Gemini só ESCOLHE e ordena os
+# itens de cada área; o parágrafo é montado com os resumos diários que já passaram
+# pela fidelidade (ou o título, se o item saiu sem resumo). Nenhum texto novo.
 
-VERSAO_PROMPT_SEMANA = "semana_v1"
-DESTAQUES_POR_SECAO = 3
+VERSAO_PROMPT_SEMANA = "semana_v2"
+ITENS_POR_PARAGRAFO = 3
 SCHEMA_SEMANA = {
     "type": "object",
-    "properties": {"ids": {"type": "array", "items": {"type": "string"}}},
-    "required": ["ids"],
+    "properties": {
+        "escolhas": {
+            "type": "array",
+            "items": {
+                "type": "object",
+                "properties": {
+                    "area": {"type": "string"},
+                    "ids": {"type": "array", "items": {"type": "string"}},
+                },
+                "required": ["area", "ids"],
+            },
+        }
+    },
+    "required": ["escolhas"],
 }
 
 
-class _RespostaSemana(BaseModel):
+class _Escolha(BaseModel):
+    area: str
     ids: list[str]
 
 
-class SeletorSemanalGemini:
-    """O Gemini só ESCOLHE ids entre os títulos da semana; o texto mostrado vem
-    sempre do registro guardado, nunca do modelo."""
+class _RespostaSemana(BaseModel):
+    escolhas: list[_Escolha]
+
+
+def _frase(registro: RegistroSemana) -> str:
+    texto = (registro.texto if registro.resumido else registro.titulo).strip()
+    return texto if texto.endswith((".", "!", "?")) else f"{texto}."
+
+
+class RedatorSemanalGemini:
+    """Um parágrafo por área, montado com resumos já checados. Só itens do modo
+    "resumo" vão ao LLM (D-010), e o LLM devolve só ids."""
 
     def __init__(
         self,
         chave: SecretStr,
         cliente: httpx.Client,
         modelo: str = MODELO,
-        por_secao: int = DESTAQUES_POR_SECAO,
+        por_area: int = ITENS_POR_PARAGRAFO,
         esperar: Callable[[float], None] = time.sleep,
     ) -> None:
         self._chave = chave
         self._cliente = cliente
         self._esperar = esperar
         self.modelo = modelo
-        self.por_secao = por_secao
+        self.por_area = por_area
         self.metricas = MetricasResumo(modelo=modelo)
 
-    def escolher(self, registros: list[RegistroSemana]) -> list[RegistroSemana] | None:
-        """Até `por_secao` por seção, na ordem guardada. None = indisponível."""
-        if not registros:
-            return []
+    def redigir(self, por_area: dict[Secao, list[RegistroSemana]]) -> dict[Secao, str]:
+        # Defesa extra da D-010: nada que não seja do modo "resumo" entra no pedido.
+        por_area = {
+            a: [r for r in rs if r.modo == "resumo" and r.texto] for a, rs in por_area.items()
+        }
+        por_area = {a: rs for a, rs in por_area.items() if rs}
+        if not por_area:
+            return {}
         try:
-            ids = self._chamar_com_nova_tentativa(registros)
+            escolhas = self._chamar_com_nova_tentativa(por_area)
         except ErroResumo as erro:
-            log.info("semana: destaques indisponíveis (%s)", erro)
-            return None
-        por_id = {r.id: r for r in registros}
-        contagem: dict[str, int] = {}
-        escolhidos: set[str] = set()
-        for id_ in ids:
-            registro = por_id.get(id_)
-            if registro is None or id_ in escolhidos:
+            self._log(0, len(por_area), [str(erro)])
+            return {}
+        paragrafos: dict[Secao, str] = {}
+        motivos: list[str] = []
+        for escolha in escolhas:
+            try:
+                area = Secao(escolha.area)
+            except ValueError:
+                motivos.append("área inesperada")
                 continue
-            if contagem.get(registro.secao, 0) >= self.por_secao:
+            if area not in por_area or area in paragrafos:
+                motivos.append("área inesperada ou repetida")
                 continue
-            contagem[registro.secao] = contagem.get(registro.secao, 0) + 1
-            escolhidos.add(id_)
-        resultado = [r for r in registros if r.id in escolhidos]
+            da_area = {r.id: r for r in por_area[area]}
+            escolhidos: list[RegistroSemana] = []
+            for id_ in escolha.ids:
+                registro = da_area.get(id_)
+                if registro is None:
+                    motivos.append(f"{area.value}: id fora da área")
+                elif registro not in escolhidos and len(escolhidos) < self.por_area:
+                    escolhidos.append(registro)
+            if escolhidos:
+                paragrafos[area] = " ".join(_frase(r) for r in escolhidos)
+        self._log(len(paragrafos), len(por_area), motivos)
+        return paragrafos
+
+    def _log(self, montados: int, areas: int, motivos: list[str]) -> None:
         log.info(
-            "semana: %s, %d requisições, %d tokens de entrada, %d de saída, %d destaques de %d",
+            "semana: %s, %d requisições, %d tokens de entrada, %d de saída, "
+            "%d de %d parágrafos montados%s",
             self.metricas.modelo,
             self.metricas.requisicoes,
             self.metricas.tokens_entrada,
             self.metricas.tokens_saida,
-            len(resultado),
-            len(registros),
+            montados,
+            areas,
+            f"; descartes: {'; '.join(sorted(set(motivos)))}" if motivos else "",
         )
-        return resultado
 
-    def _chamar_com_nova_tentativa(self, registros: list[RegistroSemana]) -> list[str]:
+    def _chamar_com_nova_tentativa(
+        self, por_area: dict[Secao, list[RegistroSemana]]
+    ) -> list[_Escolha]:
         try:
-            return self._chamar(registros)
+            return self._chamar(por_area)
         except ErroResumo as erro:
             if not erro.temporario:
                 raise
             log.warning("semana: nova tentativa 1/1 em %.0f s (%s)", ESPERA_NOVA_TENTATIVA, erro)
             self._esperar(ESPERA_NOVA_TENTATIVA)
-        return self._chamar(registros)
+        return self._chamar(por_area)
 
-    def _chamar(self, registros: list[RegistroSemana]) -> list[str]:
+    def _chamar(self, por_area: dict[Secao, list[RegistroSemana]]) -> list[_Escolha]:
         modelo = (
             files("jornal_das_seis.prompts")
             .joinpath(f"{VERSAO_PROMPT_SEMANA}.md")
             .read_text("utf-8")
         )
-        dados = [{"id": r.id, "secao": r.secao.value, "titulo": r.titulo} for r in registros]
-        prompt = modelo.format(
-            por_secao=self.por_secao, itens=json.dumps(dados, ensure_ascii=False)
-        )
+        dados = [
+            {
+                "area": a.value,
+                "itens": [{"id": r.id, "titulo": r.titulo, "texto": r.texto} for r in rs],
+            }
+            for a, rs in por_area.items()
+        ]
+        prompt = modelo.format(por_area=self.por_area, areas=json.dumps(dados, ensure_ascii=False))
         texto = _postar(
             self._cliente, self._chave, self.modelo, prompt, SCHEMA_SEMANA, self.metricas
         )
         try:
-            return _RespostaSemana.model_validate_json(texto).ids
+            return _RespostaSemana.model_validate_json(texto).escolhas
         except ValueError, ValidationError:
             raise ErroResumo("resposta inválida") from None

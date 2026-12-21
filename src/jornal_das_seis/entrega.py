@@ -113,7 +113,12 @@ class ErroEntrega(Exception):
 
 def _mensagens(blocos: list[Bloco], canal: Canal) -> list[str]:
     if canal.limite_caracteres is None:
-        mensagens = [(QUEBRA * 2).join(b.texto for b in blocos)]
+        # E-mail: uma mensagem só; o bloco que abriria mensagem nova ganha um divisor.
+        mensagens = [
+            (QUEBRA * 2).join(
+                ("———" + QUEBRA * 2 if b.nova_mensagem else "") + b.texto for b in blocos
+            )
+        ]
     else:
         mensagens = dividir_mensagens(blocos, canal.limite_caracteres)
     if canal.nome == "telegram":
@@ -267,7 +272,7 @@ def entregar_e_registrar(
     )
     estado = Estado.carregar(caminho_estado)
     estado.registrar(edicao.itens, hoje)
-    estado.registrar_semana(edicao.itens, hoje)  # D-046: só seções públicas
+    estado.registrar_semana(edicao.itens, hoje, edicao.resumos)  # D-046: só seções públicas
     estado.ultima_edicao = hoje  # D-037: a execução de reserva não envia de novo
     estado.podar(hoje)
     estado.salvar(caminho_estado)
