@@ -13,7 +13,7 @@ from pathlib import Path
 from pydantic import BaseModel, ValidationError
 
 from jornal_das_seis.deduplicacao import hash_titulo
-from jornal_das_seis.modelos import Item, Secao
+from jornal_das_seis.modelos import Item, Modo, Resumo, Secao
 
 RETENCAO = timedelta(days=30)
 RETENCAO_SEMANA = timedelta(days=14)
@@ -39,6 +39,13 @@ class RegistroSemana(BaseModel):
     titulo: str
     link: str
     fonte: str
+    # Revisão de 21/12: só itens do modo "resumo" guardam texto (o resumo aprovado
+    # ou o trecho) e só eles podem ir ao LLM (D-010). Registro antigo, sem estes
+    # campos, vira "só título".
+    modo: Modo = "titulo"
+    texto: str = ""
+    # O texto é um resumo diário que passou pela fidelidade (não o trecho da fonte).
+    resumido: bool = False
 
 
 class ErroEstado(Exception):
@@ -75,10 +82,18 @@ class Estado(BaseModel):
             self.links[item.id] = hoje
             self.titulos[hash_titulo(item.titulo)] = hoje
 
-    def registrar_semana(self, itens: list[Item], hoje: date) -> None:
+    def registrar_semana(
+        self, itens: list[Item], hoje: date, resumos: dict[str, Resumo] | None = None
+    ) -> None:
+        resumos = resumos or {}
         ja = {r.id for r in self.semana}
         for item in itens:
             if item.secao in SECOES_DA_SEMANA and item.id not in ja:
+                texto, resumido = "", False
+                if item.modo == "resumo":
+                    resumo = resumos.get(item.id)
+                    resumido = bool(resumo and resumo.com_resumo)
+                    texto = resumo.texto if resumo and resumido else item.trecho
                 self.semana.append(
                     RegistroSemana(
                         id=item.id,
@@ -87,6 +102,9 @@ class Estado(BaseModel):
                         titulo=item.titulo,
                         link=str(item.link),
                         fonte=item.fonte,
+                        modo=item.modo,
+                        texto=texto,
+                        resumido=resumido,
                     )
                 )
                 ja.add(item.id)

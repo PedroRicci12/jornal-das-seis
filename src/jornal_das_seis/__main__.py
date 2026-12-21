@@ -17,7 +17,6 @@ from jornal_das_seis.canais.telegram import CanalTelegram
 from jornal_das_seis.coletores.base import coletar_todas
 from jornal_das_seis.config import Config
 from jornal_das_seis.edicao import (
-    SeletorIndisponivel,
     exportar_fontes,
     formatar_edicao,
     gerar_edicao,
@@ -31,7 +30,8 @@ from jornal_das_seis.modelos import Secao
 from jornal_das_seis.montagem import LIMITE_MENSAGEM
 from jornal_das_seis.privacidade import alvos_da_config, redigir_com_alvos
 from jornal_das_seis.resumidor import ResumidorSemResumo
-from jornal_das_seis.resumidores.gemini import ResumidorGemini, SeletorSemanalGemini
+from jornal_das_seis.resumidores.gemini import RedatorSemanalGemini, ResumidorGemini
+from jornal_das_seis.semana import RedatorIndisponivel
 from jornal_das_seis.texto_teste import MINIMO, gerar_texto_teste, tamanho_na_url
 
 FUSO = ZoneInfo("America/Sao_Paulo")
@@ -281,17 +281,17 @@ def edicao(
         )
         if sem_llm or not config.gemini_api_key:
             resumidor = ResumidorSemResumo()
-            seletor = SeletorIndisponivel()
+            redator = RedatorIndisponivel()
         else:
             resumidor = ResumidorGemini(config.gemini_api_key, cliente)
-            seletor = SeletorSemanalGemini(config.gemini_api_key, cliente)
+            redator = RedatorSemanalGemini(config.gemini_api_key, cliente)
         resultado = gerar_edicao(
             coleta,
             Estado.carregar(caminho_estado),
             resumidor,
             agora.astimezone(FUSO).date(),
             limite=limite,
-            seletor_semana=seletor,
+            redator_semana=redator,
             domingo=True if domingo else None,
         )
     sys.stdout.reconfigure(encoding="utf-8")

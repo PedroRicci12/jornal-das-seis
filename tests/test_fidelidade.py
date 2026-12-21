@@ -76,3 +76,24 @@ def test_grafia_que_ja_esta_na_fonte_nao_e_culpa_do_resumo():
         limite=150,
     )
     assert not any("grafia" in m for m in motivos)
+
+
+def test_nome_com_hifen_que_esta_na_fonte_passa():
+    # 21/12: "GPT-Ada" estava na fonte, mas a normalização separava em "gpt ada".
+    motivos = checar_resumo(
+        "Físicos usaram o GPT-Ada em dois artigos.",
+        "GPT-Ada helps physicists",
+        "In two preprints, physicists describe how GPT-Ada helped them.",
+        limite=150,
+    )
+    assert not any("GPT-Ada" in m for m in motivos)
+
+
+def test_nome_traduzido_continua_reprovado():
+    motivos = checar_resumo(
+        "Físicos simulam o Modelo Padrão.",
+        "GPT-Ada helps physicists",
+        "Physicists move closer to simulating the Standard Model.",
+        limite=150,
+    )
+    assert any("Modelo" in m or "Padrão" in m for m in motivos)

@@ -8,15 +8,15 @@ sozinhos no fim de uma mensagem. Formatação do WhatsApp: *negrito*, _itálico_
 import html
 import re
 from dataclasses import dataclass
-from datetime import date, timedelta
+from datetime import date
 from difflib import SequenceMatcher
 from itertools import groupby
 from zoneinfo import ZoneInfo
 
 from jornal_das_seis.coletores.normalizacao import cortar
 from jornal_das_seis.deduplicacao import normalizar_titulo
-from jornal_das_seis.estado import RegistroSemana
 from jornal_das_seis.modelos import Indicador, Item, Partida, Resumo, Secao
+from jornal_das_seis.semana import AREAS, Semana, periodo
 
 FUSO = ZoneInfo("America/Sao_Paulo")
 # D-023: o CallMeBot corta em 768. D-041 (21/11): 700 -> 640, porque o CallMeBot
@@ -78,6 +78,8 @@ class Bloco:
     texto: str
     curto: str | None = None  # versão sem o texto do resumo, se o bloco não couber
     cabecalho: bool = False
+    # Revisão da D-046 (21/12): começa uma mensagem nova (a semana sai à parte).
+    nova_mensagem: bool = False
 
 
 def linha_partida(p: Partida) -> str:
@@ -117,20 +119,46 @@ def linha_semana(ind: Indicador) -> str | None:
     return f"{ind.nome}: {inicio} → {fim}"
 
 
-def blocos_da_semana(
-    hoje: date, destaques: list[RegistroSemana] | None, indicadores: list[Indicador]
-) -> list[Bloco]:
-    """D-046: bloco do domingo, de segunda (hoje - 6) a sábado (hoje - 1)."""
-    inicio, fim = hoje - timedelta(days=6), hoje - timedelta(days=1)
-    blocos = [Bloco(f"*A semana ({inicio:%d/%m} a {fim:%d/%m})*", cabecalho=True)]
-    if destaques is None:
-        blocos.append(Bloco("_Destaques da semana indisponíveis hoje_"))
-    else:
-        for secao in Secao:
-            da_secao = [r for r in destaques if r.secao == secao]
-            if da_secao:
-                blocos.append(Bloco(f"_{NOMES_SECOES[secao]}_", cabecalho=True))
-                blocos.extend(Bloco(f"• *{r.titulo}*\n{r.link}") for r in da_secao)
+# Parágrafo longo vira pedaços que cabem numa mensagem, sem partir frase.
+TAMANHO_PEDACO = 560
+_FIM_DE_FRASE = re.compile(r"(?<=[.!?])\s+")
+
+
+def _por_frases(texto: str, tamanho: int) -> list[str]:
+    pedacos: list[str] = []
+    atual = ""
+    for frase in _FIM_DE_FRASE.split(texto.strip()):
+        candidato = f"{atual} {frase}" if atual else frase
+        if atual and len(candidato) > tamanho:
+            pedacos.append(atual)
+            atual = frase
+        else:
+            atual = candidato
+    if atual:
+        pedacos.append(atual)
+    return pedacos
+
+
+def blocos_da_semana(hoje: date, semana: Semana, indicadores: list[Indicador]) -> list[Bloco]:
+    """D-046 (revisão de 21/12): a semana numa mensagem própria, com um parágrafo
+    por área; área sem parágrafo aprovado sai como lista de títulos."""
+    inicio, fim = periodo(hoje)
+    blocos = [
+        Bloco(f"📰 *A semana* · {inicio:%d/%m} a {fim:%d/%m}", cabecalho=True, nova_mensagem=True)
+    ]
+    for area, nome in AREAS.items():
+        if area in semana.paragrafos:
+            pedacos = _por_frases(semana.paragrafos[area], TAMANHO_PEDACO)
+            blocos.append(Bloco(f"*{nome}*\n{pedacos[0]}"))
+            blocos.extend(Bloco(p) for p in pedacos[1:])
+        elif area in semana.reservas:
+            blocos.append(Bloco(f"*{nome}*", cabecalho=True))
+            blocos.extend(Bloco(f"• *{r.titulo}*\n{r.link}") for r in semana.reservas[area])
+    if semana.tambem:
+        blocos.append(Bloco("_Também na semana_", cabecalho=True))
+        for secao, registros in semana.tambem.items():
+            blocos.append(Bloco(f"*{NOMES_SECOES[secao]}*", cabecalho=True))
+            blocos.extend(Bloco(f"• *{r.titulo}*\n{r.link}") for r in registros)
     economia = [linha for i in indicadores if (linha := linha_semana(i))]
     if economia:
         blocos.append(Bloco("_Economia: início x fim da semana_\n" + "\n".join(economia)))
@@ -192,20 +220,26 @@ def montar_blocos(
 
 
 def _unidades(blocos: list[Bloco]) -> list[Bloco]:
-    """Gruda cada cabeçalho no bloco seguinte."""
+    """Gruda cada cabeçalho no bloco seguinte (e leva junto o `nova_mensagem`)."""
     unidades: list[Bloco] = []
     pendente: str | None = None
+    nova = False
     for bloco in blocos:
         if bloco.cabecalho:
+            nova = nova or bloco.nova_mensagem
             pendente = bloco.texto if pendente is None else f"{pendente}\n{bloco.texto}"
             continue
         if pendente is not None:
             curto = f"{pendente}\n{bloco.curto}" if bloco.curto else None
-            bloco = Bloco(f"{pendente}\n{bloco.texto}", curto=curto)
-            pendente = None
+            bloco = Bloco(
+                f"{pendente}\n{bloco.texto}",
+                curto=curto,
+                nova_mensagem=nova or bloco.nova_mensagem,
+            )
+            pendente, nova = None, False
         unidades.append(bloco)
     if pendente is not None:
-        unidades.append(Bloco(pendente))
+        unidades.append(Bloco(pendente, nova_mensagem=nova))
     return unidades
 
 
@@ -235,10 +269,22 @@ def _caber(bloco: Bloco, capacidade: int) -> list[str]:
     return pedacos
 
 
-def _empacotar(pecas: list[str], capacidade: int) -> list[str]:
+def _pecas(unidades: list[Bloco], capacidade: int) -> list[tuple[str, bool]]:
+    """Cada pedaço com a marca de "começa mensagem nova" (só o primeiro da unidade)."""
+    return [
+        (peca, unidade.nova_mensagem and n == 0)
+        for unidade in unidades
+        for n, peca in enumerate(_caber(unidade, capacidade))
+    ]
+
+
+def _empacotar(pecas: list[tuple[str, bool]], capacidade: int) -> list[str]:
     mensagens: list[str] = []
     atual = ""
-    for peca in pecas:
+    for peca, nova in pecas:
+        if nova and atual:
+            mensagens.append(atual)
+            atual = ""
         candidato = f"{atual}{SEPARADOR}{peca}" if atual else peca
         if len(candidato) <= capacidade:
             atual = candidato
@@ -253,10 +299,10 @@ def _empacotar(pecas: list[str], capacidade: int) -> list[str]:
 def dividir_mensagens(blocos: list[Bloco], limite: int = LIMITE_MENSAGEM) -> list[str]:
     """Toda mensagem fica com no máximo `limite` caracteres, numeração incluída."""
     unidades = _unidades(blocos)
-    inteira = _empacotar([p for u in unidades for p in _caber(u, limite)], limite)
+    inteira = _empacotar(_pecas(unidades, limite), limite)
     if len(inteira) <= 1:
         return inteira
     capacidade = limite - RESERVA_NUMERACAO
-    mensagens = _empacotar([p for u in unidades for p in _caber(u, capacidade)], capacidade)
+    mensagens = _empacotar(_pecas(unidades, capacidade), capacidade)
     total = len(mensagens)
     return [f"({n}/{total}) {m}" for n, m in enumerate(mensagens, start=1)]
