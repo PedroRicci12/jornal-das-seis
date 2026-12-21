@@ -110,7 +110,7 @@ modo = "resumo"
 idioma = "pt"
 
 [[fonte]]
-secao = "economia"
+secao = "mundo"
 nome = "Agência Brasil: internacional"
 tipo = "rss"
 url = "https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml"
@@ -185,3 +185,54 @@ url = "https://api.football-data.org/v4/matches"
 modo = "titulo"
 idioma = "pt"
 competicoes = ["BSA", "PL", "PD", "SA", "BL1", "FL1", "CL", "ELC", "WC", "EC"]
+
+# --- D-047 (21/12): Justiça, Mundo, Negócios e Cultura --------------------------
+# Testadas com o verificador (robots.txt + 1 requisição) em 21/12. Agência Brasil:
+# CC BY 4.0 -> resumo. As outras não têm termos com regra de coleta -> título (D-010).
+[[fonte]]
+secao = "justica"
+nome = "Agência Brasil: justiça"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/justica/feed.xml"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "justica"
+nome = "Conjur"
+tipo = "rss"
+url = "https://www.conjur.com.br/rss.xml"
+modo = "titulo"
+idioma = "pt"
+
+[[fonte]]
+secao = "mundo"
+nome = "BBC News Brasil"
+tipo = "rss"
+url = "https://feeds.bbci.co.uk/portuguese/rss.xml"
+modo = "titulo"
+idioma = "pt"
+
+[[fonte]]
+secao = "negocios"
+nome = "Startups.com.br"
+tipo = "rss"
+url = "https://startups.com.br/feed/"
+modo = "titulo"
+idioma = "pt"
+
+[[fonte]]
+secao = "cultura"
+nome = "Agência Brasil: cultura"
+tipo = "rss"
+url = "https://agenciabrasil.ebc.com.br/rss/cultura/feed.xml"
+modo = "resumo"
+idioma = "pt"
+
+[[fonte]]
+secao = "cultura"
+nome = "Olhar Digital: cinema e streaming"
+tipo = "rss"
+url = "https://olhardigital.com.br/cinema-e-streaming/feed/"
+modo = "titulo"
+idioma = "pt"

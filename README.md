@@ -12,14 +12,18 @@ Projeto de portfólio da trilha AI Engineer. O foco é aprender automação em n
 1. Notícias de IA
 2. Computadores
 3. Tecnologia
-4. Brasil: decisões do governo federal e do Congresso (leis, MPs, decretos, votações)
-5. Estado de São Paulo: governo estadual e Alesp
-6. Cidades: notícias e atos oficiais de 5 cidades escolhidas pelo dono (a lista fica fora do repositório)
-7. Economia: indicadores do Banco Central + notícias
-8. Ofertas: só promoções válidas no Brasil (preço em R$ ou loja que vende aqui), só título e link. Oferta do console Nintendo Switch 2 vira um alerta no topo da edição
-9. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org, com links de "onde assistir" (agenda do ge e lives da Cazé TV) quando há jogo no dia
+4. Negócios: startups e empresas
+5. Brasil: decisões do governo federal e do Congresso (leis, MPs, decretos, votações)
+6. Justiça: STF, PF e decisões judiciais
+7. Mundo: notícias internacionais
+8. Estado de São Paulo: governo estadual e Alesp
+9. Cidades: notícias e atos oficiais de 5 cidades escolhidas pelo dono (a lista fica fora do repositório)
+10. Economia: indicadores do Banco Central + notícias (o Ibovespa entra pela notícia de fechamento da bolsa)
+11. Cultura: cinema, streaming, música e livros
+12. Ofertas: só promoções válidas no Brasil (preço em R$ ou loja que vende aqui), só título e link. Oferta do console Nintendo Switch 2 vira um alerta no topo da edição
+13. Futebol: resultados de ontem e jogos de hoje de 10 competições do plano gratuito do football-data.org, com links de "onde assistir" (agenda do ge e lives da Cazé TV) quando há jogo no dia
 
-Aos domingos, **A semana** chega numa mensagem à parte: um parágrafo por área (Brasil, Estado de SP, Economia e mundo, IA), montado com os resumos diários que já passaram pelas checagens de fidelidade, com o Gemini só escolhendo os destaques entre as notícias que podem passar pelo LLM; os títulos de Computadores e Tecnologia da semana; e a Economia com o valor do começo e do fim da semana. A seção Cidades fica de fora.
+Aos domingos, **A semana** chega numa mensagem à parte: um parágrafo por área (Brasil, Justiça, Mundo, Estado de SP, Economia, Cultura, IA), montado com os resumos diários que já passaram pelas checagens de fidelidade, com o Gemini só escolhendo os destaques entre as notícias que podem passar pelo LLM; os títulos de Computadores, Tecnologia e Negócios da semana; e a Economia com o valor do começo e do fim da semana. A seção Cidades fica de fora.
 
 ## Como funciona
 ```
