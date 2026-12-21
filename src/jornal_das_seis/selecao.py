@@ -4,12 +4,19 @@ Dentro de cada fonte, do mais recente para o mais antigo. O rodízio impede que
 uma fonte que publica muito ocupe a seção inteira.
 """
 
+import re
 from collections import defaultdict
 from datetime import UTC, datetime
 
 from jornal_das_seis.modelos import Item, Secao
 
 ITENS_POR_SECAO = 3
+# D-047: o Ibovespa entra por notícia (o BCB não publica mais a série). Na
+# Economia, a notícia de bolsa mais recente ocupa a primeira vaga.
+# "Bolsa Família" e "bolsa de estudos" não são o mercado de ações.
+NOTICIA_DE_BOLSA = re.compile(
+    r"\bibovespa\b|\bbolsa\b(?!\s*-?\s*fam[ií]lia|\s+de\s+estudos?)", re.IGNORECASE
+)
 _SEM_DATA = datetime.min.replace(tzinfo=UTC)
 
 
@@ -29,6 +36,14 @@ def selecionar(itens: list[Item], por_secao: int = ITENS_POR_SECAO) -> list[Item
             for lista in por_fonte.get(secao, {}).values()
         ]
         da_secao: list[Item] = []
+        if secao == Secao.ECONOMIA:
+            bolsa = [i for fila in filas for i in fila if NOTICIA_DE_BOLSA.search(i.titulo)]
+            if bolsa and por_secao > 0:
+                primeira = max(bolsa, key=lambda i: i.publicado_em or _SEM_DATA)
+                da_secao.append(primeira)
+                for fila in filas:
+                    if primeira in fila:
+                        fila.remove(primeira)
         while len(da_secao) < por_secao and any(filas):
             for fila in filas:
                 if fila and len(da_secao) < por_secao:

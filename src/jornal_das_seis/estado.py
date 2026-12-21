@@ -24,9 +24,13 @@ SECOES_DA_SEMANA = (
     Secao.IA,
     Secao.COMPUTADORES,
     Secao.TECNOLOGIA,
+    Secao.NEGOCIOS,
     Secao.BRASIL,
+    Secao.JUSTICA,
+    Secao.MUNDO,
     Secao.SAO_PAULO,
     Secao.ECONOMIA,
+    Secao.CULTURA,
 )
 
 

@@ -124,7 +124,30 @@ Cada fonte tem um **modo**:
 - Olinda (Focus): só se o `robots.txt` voltar a responder.
 - Cadastro no football-data.org: Etapa 4.
 
-## Lições do levantamento
+## Seções novas: Justiça, Mundo, Negócios e Cultura (D-047, 21/12/2026)
+Verificadas com `verificacao_fontes` (`robots.txt` pela RFC 9309 + 1 requisição) e leitura dos termos.
+
+| Seção | Fonte | robots.txt | HTTP / itens | Termos | Modo |
+|---|---|---|---|---|---|
+| Justiça | [Agência Brasil: justiça](https://agenciabrasil.ebc.com.br/rss/justica/feed.xml) | permitido | 200 / 10 | CC BY 4.0, como as demais da Agência Brasil | resumo |
+| Justiça | [Conjur](https://www.conjur.com.br/rss.xml) | permitido | 200 / 10 | página de termos sem regra de coleta | título |
+| Mundo | [Agência Brasil: internacional](https://agenciabrasil.ebc.com.br/rss/internacional/feed.xml) | permitido | 200 / 10 | já usada (estava em Economia) | resumo |
+| Mundo | [BBC News Brasil](https://feeds.bbci.co.uk/portuguese/rss.xml) | permitido | 200 / 31 | mesma situação do BBC business (termos dos feeds não encontrados) | título |
+| Negócios | [Startups.com.br](https://startups.com.br/feed/) | permitido | 200 / 10 | página de termos sem regra de coleta | título |
+| Cultura | [Agência Brasil: cultura](https://agenciabrasil.ebc.com.br/rss/cultura/feed.xml) | permitido | 200 / 10 | CC BY 4.0 | resumo |
+| Cultura | [Olhar Digital: cinema e streaming](https://olhardigital.com.br/cinema-e-streaming/feed/) | permitido | 200 / 10 | mesma fonte já usada em Tecnologia | título |
+
+**Descartadas:**
+- **ONU News (pt):** o `robots.txt` bloqueia.
+- **NeoFeed:** os termos proíbem "softwares de mineração ou coleta automatizada de dados".
+- **Polícia Federal (gov.br):** RSS com 404.
+- **STF:** RSS com HTTP 403.
+- **Omelete e Exame (negócios):** feed com 404.
+- **InfoMoney "business":** feed sem itens.
+
+**Ibovespa:** a série do Ibovespa no SGS do BCB (código 7) parou em 30/09/2019. Sem outra fonte oficial e gratuita do número, o índice entra por notícia (D-047).
+
+
 - **O robots.txt não basta.** O Hardware.com.br permite tudo no `robots.txt`, mas os termos proíbem spiders.
 - **Termos sobre IA são novos e importam.** Quatro publicações (Vox Media, Condé Nast, MIT Technology Review e Estadão) proíbem scraping ou uso por IA. Como o nosso pipeline resume com um LLM, isso é decisivo.
 - **Fontes públicas com licença clara** (Agência Brasil, Câmara, Senado, Agência SP, BCB) são a base mais segura.

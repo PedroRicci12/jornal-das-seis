@@ -17,11 +17,15 @@ from jornal_das_seis.modelos import Secao
 # Ordem de exibição dos parágrafos.
 AREAS = {
     Secao.BRASIL: "Brasil",
+    Secao.JUSTICA: "Justiça",
+    Secao.MUNDO: "Mundo",
     Secao.SAO_PAULO: "Estado de São Paulo",
-    Secao.ECONOMIA: "Economia e mundo",
+    Secao.ECONOMIA: "Economia",
+    Secao.CULTURA: "Cultura",
     Secao.IA: "IA",
 }
-SECOES_DA_LISTA = (Secao.COMPUTADORES, Secao.TECNOLOGIA)
+# Seções que só têm fontes do modo "título": nunca vão ao LLM (D-010).
+SECOES_DA_LISTA = (Secao.COMPUTADORES, Secao.TECNOLOGIA, Secao.NEGOCIOS)
 ITENS_DA_LISTA = 3
 
 

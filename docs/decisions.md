@@ -463,3 +463,12 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
   - **Mensagem própria:** `Bloco.nova_mensagem` fecha a mensagem atual antes da semana (WhatsApp e Telegram); no e-mail, que é uma mensagem só, entra um divisor. Parágrafo longo é quebrado entre frases para caber nas mensagens de 640.
   - **Checagem de nomes (vale também para a edição diária):** nome com hífen ("GPT-Ada") dava falso positivo porque a normalização o separa em duas palavras; agora basta cada parte estar na fonte. Nome traduzido continua reprovado.
   - Prompt `semana_v2` (o `semana_v1` saiu). Testes manuais em `docs/avaliacao.md`.
+
+## D-047 · Seções Justiça, Mundo, Negócios e Cultura; Ibovespa por notícia (Etapa 10, 2026-12-21)
+- **Pedido do dono:** comparar o Jornal com o perfil radar.fin (posts de resumo diário e semanal) e levantar os assuntos que faltam. Dos 8 levantados (Justiça/PF, Mundo, Negócios, outros esportes, Cultura, Consumo, Ibovespa, Personalidades), o dono escolheu **Justiça/PF, Mundo, Negócios, Cultura e Ibovespa**.
+- **Fontes:** testadas com o verificador do projeto e com leitura dos termos (tabela em `docs/fontes.md`). Agência Brasil (justiça, internacional, cultura) entra em modo **resumo** (CC BY 4.0); Conjur, BBC News Brasil, Startups.com.br e Olhar Digital (cinema e streaming) entram em modo **título** (D-010). Descartadas: ONU News (robots.txt), NeoFeed (termos proíbem coleta automatizada), PF e STF (sem feed acessível), Omelete e Exame (404), InfoMoney business (vazio). PF e STF aparecem pela Agência Brasil: justiça.
+- **Agência Brasil: internacional** sai de Economia e vai para **Mundo**.
+- **Ordem das seções:** Alerta, IA, Computadores, Tecnologia, Negócios, Brasil, Justiça, Mundo, Estado de SP, Cidades, Economia, Cultura, Ofertas, Futebol.
+- **Ibovespa:** a regra é "números de economia só da API do BCB" e a série do Ibovespa no SGS (7) parou em 2019; as outras fontes do número não têm API oficial gratuita ou proíbem coleta. **Escolha do dono: só por notícia.** Na Economia, a notícia de bolsa mais recente ("Ibovespa" ou "bolsa", sem "Bolsa Família" nem "bolsa de estudos") ocupa a primeira das 3 vagas.
+- **A semana:** Justiça, Mundo e Cultura ganham parágrafo (têm fonte do modo resumo); a área "Economia e mundo" vira "Economia". Negócios, que só tem fonte do modo título, entra em "Também na semana".
+- **Tamanho:** até 12 itens a mais por edição.

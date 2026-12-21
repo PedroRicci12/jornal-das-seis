@@ -17,10 +17,14 @@ class Secao(StrEnum):
     IA = "ia"
     COMPUTADORES = "computadores"
     TECNOLOGIA = "tecnologia"
+    NEGOCIOS = "negocios"  # D-047
     BRASIL = "brasil"
+    JUSTICA = "justica"  # D-047
+    MUNDO = "mundo"  # D-047
     SAO_PAULO = "sao_paulo"
     CIDADES = "cidades"
     ECONOMIA = "economia"
+    CULTURA = "cultura"  # D-047
     OFERTAS = "ofertas"  # D-042: criada pelo filtro de promoções, nunca por uma fonte
     FUTEBOL = "futebol"
 
