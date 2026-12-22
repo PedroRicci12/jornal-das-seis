@@ -27,6 +27,7 @@ from jornal_das_seis.estado import RegistroSemana
 from jornal_das_seis.fidelidade import checar_resumo
 from jornal_das_seis.http import USER_AGENT
 from jornal_das_seis.modelos import Item, Resumo, Secao
+from jornal_das_seis.resumidor import sem_llm, trecho_direto
 
 URL = "https://generativelanguage.googleapis.com/v1beta/interactions"
 API_REVISION = "2026-05-20"
@@ -78,6 +79,7 @@ class MetricasResumo:
     tokens_saida: int = 0
     resumidos: int = 0
     sem_resumo: int = 0
+    diretos: int = 0  # D-048: subtítulo da fonte, sem LLM
     motivos: list[str] = field(default_factory=list)
 
 
@@ -144,10 +146,6 @@ def _postar(
         raise ErroResumo("resposta inválida") from None
 
 
-def _sem_resumo(item: Item) -> Resumo:
-    return Resumo(item_id=item.id, texto=item.trecho, com_resumo=False)
-
-
 class ResumidorGemini:
     def __init__(
         self,
@@ -170,7 +168,9 @@ class ResumidorGemini:
 
     def resumir(self, itens: list[Item]) -> list[Resumo]:
         """Um Resumo por item, na mesma ordem. Só itens do modo resumo vão ao LLM."""
-        resumiveis = [i for i in itens if i.modo == "resumo" and i.trecho]
+        com_trecho = [i for i in itens if i.modo == "resumo" and i.trecho]
+        resumiveis = [i for i in com_trecho if trecho_direto(i) is None]
+        self.metricas.diretos += len(com_trecho) - len(resumiveis)
         textos: dict[str, str] = {}
         for inicio in range(0, len(resumiveis), self.lote):
             lote = resumiveis[inicio : inicio + self.lote]
@@ -183,7 +183,7 @@ class ResumidorGemini:
         for item in itens:
             texto = textos.get(item.id)
             if texto is None:
-                resumos.append(_sem_resumo(item))
+                resumos.append(sem_llm(item))
                 if item in resumiveis:
                     self.metricas.sem_resumo += 1
                 continue
@@ -191,12 +191,13 @@ class ResumidorGemini:
             resumos.append(Resumo(item_id=item.id, texto=texto, com_resumo=True))
         log.info(
             "resumo: %s, %d requisições, %d tokens de entrada, %d de saída, "
-            "%d resumidos, %d sem resumo%s",
+            "%d resumidos, %d diretos da fonte, %d sem resumo%s",
             self.metricas.modelo,
             self.metricas.requisicoes,
             self.metricas.tokens_entrada,
             self.metricas.tokens_saida,
             self.metricas.resumidos,
+            self.metricas.diretos,
             self.metricas.sem_resumo,
             # Os motivos nunca trazem a chave nem a URL (só status e tipo do erro).
             f"; falhas: {'; '.join(self.metricas.motivos)}" if self.metricas.motivos else "",
@@ -238,7 +239,9 @@ class ResumidorGemini:
             if item is None or item.id in aprovados:
                 self._motivo("id inesperado ou repetido na resposta")
                 continue
-            if item_resposta.resumo is None:
+            # 22/12: o modelo também devolve "null" como TEXTO, que passava nas checagens.
+            bruto = (item_resposta.resumo or "").strip(" .\n").lower()
+            if bruto in {"", "null", "none"}:
                 self._motivo("modelo devolveu null")
                 self.avaliacao[item.id] = (None, ["modelo devolveu null"])
                 continue

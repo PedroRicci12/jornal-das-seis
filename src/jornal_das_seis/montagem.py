@@ -173,7 +173,7 @@ def blocos_da_semana(hoje: date, semana: Semana, indicadores: list[Indicador]) -
 SIMILARIDADE_MAXIMA = 0.85
 
 
-def _repete_o_titulo(resumo: str, titulo: str) -> bool:
+def repete_o_titulo(resumo: str, titulo: str) -> bool:
     r, t = normalizar_titulo(resumo), normalizar_titulo(titulo)
     return r in t or SequenceMatcher(None, r, t).ratio() >= SIMILARIDADE_MAXIMA
 
@@ -182,10 +182,10 @@ def _bloco_item(item: Item, resumo: Resumo | None) -> Bloco:
     curto = f"• *{item.titulo}*\n{item.link}"
     if item.modo != "resumo" or not resumo or not resumo.texto:
         return Bloco(curto)
-    if _repete_o_titulo(resumo.texto, item.titulo):
+    if repete_o_titulo(resumo.texto, item.titulo):
         return Bloco(curto)
     texto = cortar(resumo.texto, LIMITE_TEXTO_ITEM)
-    if not resumo.com_resumo:
+    if not resumo.com_resumo and not resumo.direto:
         texto += SEM_RESUMO
     return Bloco(f"• *{item.titulo}*\n{texto}\n{item.link}", curto=curto)
 

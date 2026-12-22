@@ -13,7 +13,7 @@ O plano por etapas (0 a 9) fica no histórico de PRs, e as decisões tomadas fic
 Pipeline executado pelo workflow agendado: **coletores por fonte** (RSS e APIs públicas) → normalização em `Item` (Pydantic) → **deduplicação** contra o arquivo de estado (IDs já enviados) → **Resumidor** → montagem por seção → **Canal**.
 
 - `Resumidor` e `Canal` são `typing.Protocol`. Implementações concretas são trocáveis e os testes usam fakes.
-- Resumidor principal: Gemini Flash-Lite no plano gratuito, vários itens por chamada. Sem cota → `ResumidorSemResumo` (trecho do RSS marcado "sem resumo"). O resumo **só pode usar o texto da fonte**, com saída estruturada validada por Pydantic. Registrar requisições e tokens por edição.
+- Resumidor principal: Gemini Flash-Lite no plano gratuito, vários itens por chamada. Sem cota → `ResumidorSemResumo` (trecho do RSS marcado "sem resumo"). Trecho em português com até 150 caracteres sai direto da fonte, sem LLM (D-048, `resumidor.trecho_direto`). O resumo **só pode usar o texto da fonte**, com saída estruturada validada por Pydantic. Registrar requisições e tokens por edição.
 - Canais: WhatsApp via CallMeBot (principal) → Telegram (reserva automática, com aviso) → e-mail. A Cloud API oficial do WhatsApp está fora porque exige pagamento.
 - Workflow: disparo às 05:50 (o cron do Actions pode atrasar, por isso o disparo é externo), edição pronta até 06:00. Cron só roda no branch padrão e é desativado após 60 dias sem atividade em repo público.
 
@@ -26,7 +26,7 @@ uv run ruff check . --fix                 # lint
 uv run ruff format .                      # formatação
 uv run python -m jornal_das_seis coletar [--secao ia]   # coleta real e relatório (não envia, sem LLM)
 uv run python -m jornal_das_seis edicao [--sem-llm] [--com-fontes ARQ]  # edição de hoje (não envia, não grava estado)
-uv run python scripts/avaliar_fidelidade.py              # teste de fidelidade na amostra fixa (usa a cota do Gemini)
+uv run python scripts/avaliar_fidelidade.py --relatorio ARQ  # teste de fidelidade na amostra fixa (usa a cota do Gemini)
 uv run python -m jornal_das_seis enviar [--confirmar] [--pular-whatsapp] [--intervalo-whatsapp S] [--diagnostico ARQ] [--uma-por-dia] [--publico] [--agendado-para HH:MM]  # ENVIA de verdade só com --confirmar; peça OK ao dono antes
 ```
 Fontes ativas: `fontes/fontes.toml` (uma `[[fonte]]` por fonte, com `modo` e `idioma`). As cidades são **fontes privadas** em `fontes/cidades.local.toml` (fora do Git; no Actions, secret `FONTES_CIDADES`), carregadas por `carregar_todas_fontes` e mostradas em log público só como "cidade N" (`coletar_todas(..., publico=True)`). Coletores em `src/jornal_das_seis/coletores/` implementam o Protocol `Coletor` e devolvem `Item` (notícia), `Indicador` (BCB) ou `Partida` (futebol). Só `Item` com `modo="resumo"` pode ir ao LLM. `coletar_todas` isola falhas por fonte.
