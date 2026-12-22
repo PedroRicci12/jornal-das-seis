@@ -91,3 +91,4 @@ class Resumo(BaseModel):
     item_id: str
     texto: str
     com_resumo: bool
+    direto: bool = False  # D-048: subtítulo curto da fonte, usado como está

@@ -54,3 +54,16 @@ Revisão feita só com o título e o trecho de cada item, sem conhecimento exter
   - conclusão: num texto de várias frases, o modelo troca quem fez, o tempo verbal e o alcance do fato, e as checagens de números e nomes não pegam isso.
 - **Versão final (escolha do dono):** o Gemini só escolhe e ordena até 3 ids por área; o parágrafo junta os resumos diários já aprovados pela fidelidade (ou o título, se o item saiu sem resumo). Rodada real de 21/12 (15 itens do modo resumo): 3 de 3 parágrafos montados, ~1,2 mil tokens de entrada. Um item sem resumo aprovado entrou pelo título em inglês ("Introducing OpenAI Voyager."), o que é fiel, mas menos fluido.
 - **Erros temporários:** o Gemini respondeu HTTP 503 em várias chamadas do dia; com 2 falhas seguidas, a área caiu para a lista de títulos, como previsto.
+
+## Resumo além do título: prompt `resumo_v2`, reprovado (2026-12-22)
+- **Amostra:** `avaliacao/amostra_v2.json`, 10 notícias da edição de 22/12 (Agência Brasil, Câmara, Senado e Agência SP), com o resumo que o `resumo_v1` deu a cada uma. A notícia da OpenAI ficou fora porque não há licença clara para republicar o trecho.
+- **Critério, definido antes do teste:** no máximo 1 resumo repetindo o título e nenhuma afirmação sem apoio.
+
+| Versão | Repetem o título | Sem resumo | Revisão de fidelidade |
+|---|---|---|---|
+| `resumo_v1` (edição real) | 5/10 | 0 | não refeita |
+| `resumo_v2`, 1ª redação | 0/10 | 1 | não feita: frases como "O pedido ocorreu…" não se entendiam sem o título, e "A semana" não mostra o título |
+| `resumo_v2`, 2ª redação (frase que se entende sozinha) | 0/10 | 1 ("null" como texto) | **7 ok, 2 sem apoio** |
+
+- **Sem apoio:** "2 mil frascos […], contemplando também municípios" (os 2 mil eram só da capital) e "foi recebida […] nesta segunda-feira" (segunda foi o dia do anúncio, não do recebimento).
+- **Conclusão:** pedir mais fatos numa frase faz o modelo juntar fatos separados, e as checagens de números e nomes não pegam isso. O prompt em uso continua o `resumo_v1`; a solução adotada foi a D-048.

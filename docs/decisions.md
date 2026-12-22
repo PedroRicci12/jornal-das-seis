@@ -472,3 +472,14 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Ibovespa:** a regra é "números de economia só da API do BCB" e a série do Ibovespa no SGS (7) parou em 2019; as outras fontes do número não têm API oficial gratuita ou proíbem coleta. **Escolha do dono: só por notícia.** Na Economia, a notícia de bolsa mais recente ("Ibovespa" ou "bolsa", sem "Bolsa Família" nem "bolsa de estudos") ocupa a primeira das 3 vagas.
 - **A semana:** Justiça, Mundo e Cultura ganham parágrafo (têm fonte do modo resumo); a área "Economia e mundo" vira "Economia". Negócios, que só tem fonte do modo título, entra em "Também na semana".
 - **Tamanho:** até 12 itens a mais por edição.
+
+## D-048 · Subtítulo curto da fonte no lugar do resumo do LLM (Etapa 10, 2026-12-22)
+- **O que aconteceu:** na edição de 22/12, 5 dos 11 resumos do Gemini só repetiam o título e foram omitidos. O trecho das fontes trazia fatos novos, mas o prompt `resumo_v1` não pede nada além do título.
+- **Tentativa descartada, prompt `resumo_v2`** (pedir um fato que não esteja no título): zerou a repetição, mas o revisor de fidelidade achou 2 afirmações sem apoio em 9. O critério era nenhuma. O modelo juntava numa frase fatos separados da fonte. Detalhes em `docs/avaliacao.md`.
+- **Escolha do dono:** continuar no `resumo_v1` e, quando o trecho está em português e tem até 150 caracteres, usá-lo **como está**, sem LLM e sem a marca "(sem resumo)". É o subtítulo que a redação escreveu (Agência Câmara e Agência SP, sobretudo).
+- **Não vai direto:** trecho em inglês (precisa de tradução), cortado pela fonte (termina em reticências) ou de fonte do modo título (D-010).
+- **A semana:** esses itens entram pelo título, porque um subtítulo como "Objetivo é combater a prática…" não se entende sozinho.
+- **Efeito na amostra:** repetidos de 5 para 1 em 10 notícias, com 4 itens a menos no Gemini.
+- **Limite:** o trecho longo continua no `resumo_v1`, que às vezes só reescreve o título.
+- **Correção junto:** o modelo às vezes devolve a palavra "null" como texto, que passava nas checagens e sairia na edição. Agora conta como sem resumo.
+- **Avaliação:** `scripts/avaliar_fidelidade.py` conta os repetidos e grava num arquivo indicado (`--relatorio`); antes sobrescrevia o histórico de `docs/avaliacao.md`.

@@ -19,7 +19,7 @@ def _item(n, secao=Secao.BRASIL, fonte="Agência A", titulo=None):
         fonte=fonte,
         titulo=titulo or f"Notícia {n}",
         link=f"https://x.example/{n}",
-        trecho=f"Trecho {n}.",
+        trecho=f"Trecho {n}. " + "Texto longo da fonte. " * 8,  # vai ao resumidor (D-048)
         publicado_em=AGORA - timedelta(hours=n),
         modo="resumo",
     )

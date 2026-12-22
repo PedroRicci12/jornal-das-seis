@@ -6,6 +6,7 @@ import json
 import logging
 
 import httpx
+import pytest
 from pydantic import SecretStr
 
 from jornal_das_seis.log import configurar_logs
@@ -17,7 +18,10 @@ CHAVE = "chave-ficticia-gemini-0123456789"
 
 def _item(
     n,
-    trecho="A prefeitura de Vila Exemplo inaugurou uma biblioteca com 3 mil livros.",
+    # Mais de 150 caracteres: trecho curto em português não vai ao LLM (D-048).
+    trecho="A prefeitura de Vila Exemplo inaugurou uma biblioteca com 3 mil livros. "
+    "O prédio fica no centro, abre de segunda a sábado e tem salas de estudo, "
+    "computadores e um espaço para crianças.",
     modo="resumo",
 ):
     return Item(
@@ -269,3 +273,12 @@ def test_entidades_html_no_resumo_sao_decodificadas_antes_das_checagens():
         resumo.texto
         == "Vila Exemplo inaugura biblioteca com 3 mil livros; a inauguração foi ontem."
     )
+
+
+@pytest.mark.parametrize("texto", ["null", " NULL. ", "None", "", "  "])
+def test_null_escrito_como_texto_conta_como_sem_resumo(texto):
+    # Avaliação de 22/12: o modelo devolveu a string "null", e as checagens aprovaram.
+    r = _resumidor(lambda req: _resposta([{"id": "id1", "resumo": texto}]))
+    [resumo] = r.resumir([_item(1)])
+    assert not resumo.com_resumo
+    assert r.metricas.motivos == ["modelo devolveu null"]

@@ -106,6 +106,7 @@ No service requires a credit card, and each one was checked against its official
 - [x] **Stage 6: Gemini summaries, faithfulness test and quota tracking.**
   - Free-tier Gemini Flash-Lite over plain HTTP (Interactions API), with structured output validated by Pydantic.
   - Local checks: every number and proper name in a summary must appear in the source; a failing summary falls back to the source excerpt. On the first real edition this caught a character the model had corrupted.
+  - A short source subtitle (up to 150 characters, in Portuguese) is used as is, with no LLM call (D-048, Dec 22). A prompt asking for "one fact beyond the title" was tested and rejected in the faithfulness review.
   - Fixed sample: 10/10 on the checks; the reviewer subagent rated 9 ok and 1 mild overstatement ([report](docs/avaliacao.md), in Portuguese).
   - Quota exhaustion or errors never break the edition. Measured usage: ~1.3k input tokens per edition against a 500 requests/day quota.
   - Promotional posts are filtered out before selection.

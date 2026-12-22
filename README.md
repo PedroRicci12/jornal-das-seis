@@ -104,6 +104,7 @@ Nenhum serviço exige cartão, e cada um foi conferido na documentação oficial
 - [x] **Etapa 6: resumo com Gemini, teste de fidelidade e medição de cota.**
   - Gemini Flash-Lite gratuito por HTTP direto (Interactions API), com saída estruturada validada por Pydantic.
   - Checagens locais: todo número e nome do resumo precisa estar na fonte; o reprovado volta ao trecho "(sem resumo)". Na primeira edição real, isso barrou um caractere corrompido pelo modelo.
+  - Subtítulo curto da fonte (até 150 caracteres, em português) sai como está, sem LLM (D-048, 22/12). Um prompt que pedia "um fato além do título" foi testado e reprovado na revisão de fidelidade.
   - Amostra fixa: 10/10 nas checagens; revisão do subagente com 9 ok e 1 exagero leve ([relatório](docs/avaliacao.md)).
   - Cota esgotada ou erro nunca derrubam a edição. Tokens medidos: ~1,3 mil de entrada por edição, numa cota de 500 requisições/dia.
   - Filtro de promoções antes da seleção.

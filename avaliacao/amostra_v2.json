@@ -1,0 +1,116 @@
+{
+ "versao": "v2",
+ "montada_em": "2026-12-22",
+ "itens": [
+  {
+   "id": "c214e9dea76a3a681a35",
+   "secao": "economia",
+   "fonte": "Agência Brasil: economia",
+   "titulo": "Súmula do STF vai barrar pautas-bomba em todas as esferas",
+   "trecho": "Por unanimidade, o Supremo Tribunal Federal (STF) aprovou uma súmula vinculante para conter as “pautas-bomba”, propostas que aumentam gastos ou benefícios fiscais sem apresentar o impacto nas contas públicas ou compensações. A proposta foi apresentada pelo ministro Gilmar Mendes e teve relatoria do presidente da Corte, Edson Fachin. O julgamento foi concluído na sexta-feira (18) em plenário…",
+   "link": "https://agenciabrasil.ebc.com.br/economia/noticia/2026-12/sumula-do-stf-vai-barrar-pautas-bomba-em-todas-esferas",
+   "publicado_em": "2026-12-21T22:34:00+00:00",
+   "credito": "Agência Brasil (EBC). CC BY 4.0.",
+   "resumo_v1": "STF aprovou súmula vinculante para conter as pautas-bomba."
+  },
+  {
+   "id": "09b99ab853c929fd38d1",
+   "secao": "brasil",
+   "fonte": "Agência Brasil: política",
+   "titulo": "Motta diz que inquérito no caso Master comprovará correção de conduta",
+   "trecho": "O presidente da Câmara dos Deputados, Hugo Motta (Republicanos-PB), afirmou nesta segunda-feira (21), por meio de nota, que não teme investigação da Polícia Federal (PF) sobre suas relações com Daniel Vorcaro , ex-dono do Banco Master, preso desde março sob acusação de ter comandado um grande esquema de fraudes financeiras, corrupção e outros crimes. A abertura de inquérito foi autorizada pelo…",
+   "link": "https://agenciabrasil.ebc.com.br/politica/noticia/2026-12/motta-diz-que-inquerito-no-caso-master-comprovara-correcao-de-conduta",
+   "publicado_em": "2026-12-22T01:10:00+00:00",
+   "credito": "Agência Brasil (EBC). CC BY 4.0.",
+   "resumo_v1": "Hugo Motta afirmou em nota que não teme investigação da Polícia Federal."
+  },
+  {
+   "id": "e95a72842e7f0224c1d6",
+   "secao": "brasil",
+   "fonte": "Agência Câmara",
+   "titulo": "Câmara aprova projeto que considera abusiva a conduta do fabricante de limitar a vida útil de produtos",
+   "trecho": "Objetivo é combater a prática de obsolescência programada; proposta também garante ao consumidor o direito de reparo",
+   "link": "https://www.camara.leg.br/noticias/1332002-camara-aprova-projeto-que-considera-abusiva-a-conduta-do-fabricante-de-limitar-a-vida-util-de-produtos",
+   "publicado_em": "2026-12-21T19:49:00+00:00",
+   "credito": "Agência Câmara de Notícias (Câmara dos Deputados).",
+   "resumo_v1": "Câmara aprova projeto que considera abusiva a conduta de limitar a vida útil de produtos."
+  },
+  {
+   "id": "120f536e58eac762ae57",
+   "secao": "brasil",
+   "fonte": "Agência Senado",
+   "titulo": "Áudio: Volta à Câmara projeto sobre negociação trabalhista no setor público",
+   "trecho": "O Senado aprovou nesta segunda-feira (21) um projeto de lei que trata da representação sindical e da negociação de relações de trabalho no setor público (PL 1.893/2026). Como foi alterado pelos senadores, o projeto retornará à Câmara dos Deputados, onde teve origem, para nova análise. Ouça o áudio.",
+   "link": "https://www12.senado.leg.br/noticias/audios/2026/12/volta-a-camara-projeto-sobre-negociacao-trabalhista-no-setor-publico",
+   "publicado_em": "2026-12-21T23:20:06+00:00",
+   "credito": "Agência Senado.",
+   "resumo_v1": "O Senado aprovou projeto de lei sobre negociação de relações de trabalho no setor público."
+  },
+  {
+   "id": "7de5223e99f2cdd36505",
+   "secao": "sao_paulo",
+   "fonte": "Agência SP",
+   "titulo": "São Paulo distribui 3 mil frascos de vacina para mpox; veja quantas doses cada região recebeu",
+   "trecho": "Capital recebeu 2 mil frascos e a nova remessa também contemplou municípios da Grande São Paulo, do interior e do litoral paulista",
+   "link": "https://www.agenciasp.sp.gov.br/saude/sao-paulo-distribui-3-mil-frascos-de-vacina-para-mpox-veja-quantas-doses-cada-regiao-recebeu/",
+   "publicado_em": "2026-12-21T21:07:41+00:00",
+   "credito": "Agência SP (Governo do Estado de São Paulo).",
+   "resumo_v1": "São Paulo distribui 3 mil frascos de vacina para mpox."
+  },
+  {
+   "id": "7fe657c34d15090c50ee",
+   "secao": "sao_paulo",
+   "fonte": "Agência SP",
+   "titulo": "Governo de SP vai ampliar controle de cheias no rio Tietê com sistema de bombas na Barragem do Retiro",
+   "trecho": "Cinco conjuntos de bombas vão transferir água do Tietê para o Pinheiros e reduzir o risco de extravasamentos durante o verão",
+   "link": "https://www.agenciasp.sp.gov.br/meio-ambiente/governo-de-sp-vai-ampliar-controle-de-cheias-no-rio-tiete-com-sistema-de-bombas-na-barragem-do-retiro/",
+   "publicado_em": "2026-12-21T20:22:42+00:00",
+   "credito": "Agência SP (Governo do Estado de São Paulo).",
+   "resumo_v1": "Governo de SP vai ampliar controle de cheias no rio Tietê com sistema de bombas."
+  },
+  {
+   "id": "86b94a71cd5bce481372",
+   "secao": "sao_paulo",
+   "fonte": "Agência SP",
+   "titulo": "Previsão do tempo para terça-feira (22), em SP: formação de áreas de instabilidade",
+   "trecho": "Ao longo do dia, haverá períodos de sol entre nuvens, calor e sensação de abafamento",
+   "link": "https://www.agenciasp.sp.gov.br/defesa-civil/previsao-do-tempo-para-terca-feira-22-em-sp-formacao-de-areas-de-instabilidade/",
+   "publicado_em": "2026-12-21T19:55:22+00:00",
+   "credito": "Agência SP (Governo do Estado de São Paulo).",
+   "resumo_v1": "Previsão do tempo para terça-feira em SP indica formação de áreas de instabilidade."
+  },
+  {
+   "id": "a6563ebc72b3ce6b37df",
+   "secao": "justica",
+   "fonte": "Agência Brasil: justiça",
+   "titulo": "Dino pede destaque, e STF levará reforma tributária ao plenário físico",
+   "trecho": "Cerca de duas horas após o início do julgamento virtual, o adiamento da cobrança dos tributos criados pela reforma tributária sofreu uma reviravolta no Supremo Tribunal Federal (STF). O ministro Flávio Dino pediu destaque no julgamento virtual que analisa a decisão do ministro Dias Toffoli de homologar o acordo. A análise será reiniciada no plenário físico da Corte, em data ainda a ser definida…",
+   "link": "https://agenciabrasil.ebc.com.br/justica/noticia/2026-12/dino-pede-destaque-e-stf-levara-reforma-tributaria-ao-plenario-fisico",
+   "publicado_em": "2026-12-22T00:41:00+00:00",
+   "credito": "Agência Brasil (EBC). CC BY 4.0.",
+   "resumo_v1": "STF levará a reforma tributária ao plenário físico após pedido de destaque de Dino."
+  },
+  {
+   "id": "ede6001c56da3a158084",
+   "secao": "justica",
+   "fonte": "Agência Brasil: justiça",
+   "titulo": "TSE vai apurar redução na frota de ônibus em Salvador durante eleição",
+   "trecho": "O Tribunal Superior Eleitoral (TSE) vai apurar a redução na frota de ônibus em circulação na cidade de Salvador durante o dia 25 de outubro, quando foi realizado o segundo turno das eleições de 2026. A Ação de Investigação Judicial Eleitoral (Aije) foi recebida pelo corregedor-geral da Justiça Eleitoral, ministro Ricardo Villas Bôas Cueva, segundo informou o TSE nesta segunda-feira (21). Notícias…",
+   "link": "https://agenciabrasil.ebc.com.br/justica/noticia/2026-12/tse-vai-apurar-reducao-na-frota-de-onibus-em-salvador-durante-eleicao",
+   "publicado_em": "2026-12-21T23:32:00+00:00",
+   "credito": "Agência Brasil (EBC). CC BY 4.0.",
+   "resumo_v1": "TSE vai apurar redução na frota de ônibus em Salvador durante a eleição."
+  },
+  {
+   "id": "3f50dcb896c148463a4a",
+   "secao": "cultura",
+   "fonte": "Agência Brasil: cultura",
+   "titulo": "Réveillon no Rio: passaporte do metrô é vendido exclusivamente online",
+   "trecho": "A partir desta segunda-feira (21), a venda do passaporte de embarque no MetrôRio para ida e volta do réveillon 2027, na praia de Copacabana, será exclusivamente pelo aplicativo ou site oficial da concessionária. A venda digital será encerrada às 18h do dia 31 ou antes, caso os bilhetes se esgotem. Somente passageiros que tiverem o passaporte (QR Code e pulseira de retorno) poderão embarcar no…",
+   "link": "https://agenciabrasil.ebc.com.br/cultura/noticia/2026-12/reveillon-no-rio-passaporte-do-metro-e-vendido-exclusivamente-online",
+   "publicado_em": "2026-12-22T00:26:00+00:00",
+   "credito": "Agência Brasil (EBC). CC BY 4.0.",
+   "resumo_v1": "A venda do passaporte de embarque no MetrôRio para o réveillon será exclusivamente online."
+  }
+ ]
+}
