@@ -22,6 +22,7 @@ ARQUIVO_LOCAL = Path(".estado/enviados.json")
 # Futebol ficam de fora; Cidades por privacidade).
 SECOES_DA_SEMANA = (
     Secao.IA,
+    Secao.MODELOS_IA,
     Secao.COMPUTADORES,
     Secao.TECNOLOGIA,
     Secao.NEGOCIOS,

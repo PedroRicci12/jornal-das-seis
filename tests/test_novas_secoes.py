@@ -22,6 +22,7 @@ def test_ordem_das_secoes():
     assert [s for s in Secao] == [
         Secao.ALERTA,
         Secao.IA,
+        Secao.MODELOS_IA,
         Secao.COMPUTADORES,
         Secao.TECNOLOGIA,
         Secao.NEGOCIOS,

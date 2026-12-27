@@ -12,18 +12,19 @@ Portfolio project for an AI Engineer track. The goal is to learn cloud automatio
 
 ## Edition sections
 1. AI news
-2. Computers
-3. Technology
-4. Business: startups and companies
-5. Brazil: federal government and Congress decisions (laws, provisional measures, decrees, votes)
-6. Justice: Supreme Court, Federal Police and court rulings
-7. World: international news
-8. São Paulo State: state government and legislative assembly (Alesp)
-9. Cities: news and official acts from 5 cities chosen by the owner (the list is kept out of the repository)
-10. Economy: Central Bank of Brazil indicators + news (the Ibovespa index comes from the market-close news story)
-11. Culture: film, streaming, music and books
-12. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only. A deal on the Nintendo Switch 2 console becomes an alert at the top of the edition
-13. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
+2. AI models: launches and changes to existing models, across companies (title and link only)
+3. Computers
+4. Technology
+5. Business: startups and companies
+6. Brazil: federal government and Congress decisions (laws, provisional measures, decrees, votes)
+7. Justice: Supreme Court, Federal Police and court rulings
+8. World: international news
+9. São Paulo State: state government and legislative assembly (Alesp)
+10. Cities: news and official acts from 5 cities chosen by the owner (the list is kept out of the repository)
+11. Economy: Central Bank of Brazil indicators + news (the Ibovespa index comes from the market-close news story)
+12. Culture: film, streaming, music and books
+13. Deals: only promotions valid in Brazil (price in R$ or a store that sells here), headline and link only. A deal on the Nintendo Switch 2 console becomes an alert at the top of the edition
+14. Football: yesterday's results and today's fixtures from 10 competitions on the football-data.org free plan, with "where to watch" links (ge schedule and Cazé TV live streams) on match days
 
 On Sundays, **The week** arrives as a separate message: one paragraph per area (Brazil, Justice, World, São Paulo State, Economy, Culture, AI), built from the daily summaries that already passed the faithfulness checks, with Gemini only picking the highlights among the news that may go through the LLM; the week's Computers, Technology and Business headlines; and the economy figures at the start and end of the week. The Cities section is left out.
 

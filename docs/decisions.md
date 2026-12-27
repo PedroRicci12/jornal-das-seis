@@ -483,3 +483,15 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Limite:** o trecho longo continua no `resumo_v1`, que às vezes só reescreve o título.
 - **Correção junto:** o modelo às vezes devolve a palavra "null" como texto, que passava nas checagens e sairia na edição. Agora conta como sem resumo.
 - **Avaliação:** `scripts/avaliar_fidelidade.py` conta os repetidos e grava num arquivo indicado (`--relatorio`); antes sobrescrevia o histórico de `docs/avaliacao.md`.
+
+## D-049 · Seção "Modelos de IA" (Etapa 10, 2026-12-23)
+- **Pedido do dono:** o lançamento do Claude Opus 5.6 e do Sonnet 5.6 (21/12) não saiu no jornal. Ele quer lançamentos de modelos de várias empresas e mudanças nos que já existem.
+- **Por que faltou:** nenhuma fonte de IA era da Anthropic, e a matéria do Tecnoblog não coube nas 3 vagas de Tecnologia.
+- **Fontes:** RSS oficiais do changelog do Claude, das notas de versão da OpenAI, do Google DeepMind e da Mistral (`docs/fontes.md`). Notícia de modelo já coletada em IA, Computadores, Tecnologia e Negócios também vai para a seção; é por aí que entram DeepSeek, Meta, xAI e Qwen.
+- **Regra (`modelos_ia.py`), só pelo título e sem LLM:** lançamento ou mudança (preço, comportamento, desligamento). Novidade de aplicativo e caso de uso ("How Mozilla used GPT-6…") ficam fora. Calibrada com cerca de 350 títulos reais de dezembro; os casos viraram testes.
+- **Vagas:** até 5, no máximo 2 por empresa, lançamentos primeiro. O mesmo lançamento em duas fontes ocupa uma vaga e não volta nos dias seguintes (consulta os títulos guardados no estado por 14 dias).
+- **Só título e link** (D-010), mesmo quando a notícia vem de uma fonte do modo resumo. Em "A semana", entra em "Também na semana".
+- **Coleta:** Tecnoblog, Tom's Hardware e Adrenaline passam de 10 para 50 itens lidos do mesmo feed, sem requisição a mais. Com 10, a matéria sobre o Claude nem era coletada.
+- **Termos da Anthropic, decisão do dono:** os termos para consumidores proíbem acesso automatizado, salvo quando permitido. O feed é usado porque a própria página do changelog o oferece para leitura automática. É interpretação, não permissão expressa.
+- **Descartados:** catálogo do OpenRouter (os termos proíbem coleta por scripts) e releases do GitHub (`robots.txt`).
+- **Limite:** nome de modelo novo de uma empresa fora da lista só é reconhecido depois de incluído em `modelos_ia.py`.

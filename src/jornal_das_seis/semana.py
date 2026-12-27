@@ -25,7 +25,7 @@ AREAS = {
     Secao.IA: "IA",
 }
 # Seções que só têm fontes do modo "título": nunca vão ao LLM (D-010).
-SECOES_DA_LISTA = (Secao.COMPUTADORES, Secao.TECNOLOGIA, Secao.NEGOCIOS)
+SECOES_DA_LISTA = (Secao.MODELOS_IA, Secao.COMPUTADORES, Secao.TECNOLOGIA, Secao.NEGOCIOS)
 ITENS_DA_LISTA = 3
 
 

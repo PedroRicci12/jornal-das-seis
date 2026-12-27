@@ -15,6 +15,7 @@ class Secao(StrEnum):
     # D-045: alerta de oferta do Switch 2, criado pelo filtro; primeira para vir no topo
     ALERTA = "alerta"
     IA = "ia"
+    MODELOS_IA = "modelos_ia"  # D-049: lançamentos e mudanças de modelos
     COMPUTADORES = "computadores"
     TECNOLOGIA = "tecnologia"
     NEGOCIOS = "negocios"  # D-047
