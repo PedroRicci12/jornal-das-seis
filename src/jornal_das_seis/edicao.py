@@ -11,7 +11,8 @@ from jornal_das_seis.coletores.base import ResultadoColeta
 from jornal_das_seis.deduplicacao import deduplicar
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.filtros import tratar_promocoes
-from jornal_das_seis.modelos import Item, Resumo
+from jornal_das_seis.modelos import Item, Resumo, Secao
+from jornal_das_seis.modelos_ia import ja_lancados, separar_modelos
 from jornal_das_seis.montagem import (
     LIMITE_MENSAGEM,
     Bloco,
@@ -49,7 +50,10 @@ def gerar_edicao(
     """`domingo` força (ou impede) o bloco da semana; padrão: o dia da semana de `hoje`."""
     # D-026/D-042: antes da seleção, a promoção brasileira vai para "Ofertas" (sem
     # ocupar vaga da seção de origem) e a estrangeira ou sem sinal sai.
-    itens = selecionar(tratar_promocoes(deduplicar(coleta.itens, estado)), por_secao)
+    # D-049: notícia de modelo de IA vai para a seção própria, também antes da seleção.
+    lancados = ja_lancados([r.titulo for r in estado.semana if r.secao == Secao.MODELOS_IA])
+    novos = separar_modelos(tratar_promocoes(deduplicar(coleta.itens, estado)), lancados)
+    itens = selecionar(novos, por_secao)
     # Só itens em modo "resumo" vão ao resumidor (D-010).
     resumos = {r.item_id: r for r in resumidor.resumir([i for i in itens if i.modo == "resumo"])}
     eh_domingo = hoje.weekday() == DOMINGO if domingo is None else domingo

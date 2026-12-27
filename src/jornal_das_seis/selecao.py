@@ -9,6 +9,7 @@ from collections import defaultdict
 from datetime import UTC, datetime
 
 from jornal_das_seis.modelos import Item, Secao
+from jornal_das_seis.modelos_ia import selecionar_modelos
 
 ITENS_POR_SECAO = 3
 # D-047: o Ibovespa entra por notícia (o BCB não publica mais a série). Na
@@ -30,6 +31,10 @@ def selecionar(itens: list[Item], por_secao: int = ITENS_POR_SECAO) -> list[Item
     for secao in Secao:  # ordem fixa das seções
         if secao == Secao.ALERTA:  # D-045: alerta não tem limite de vagas
             escolhidos.extend(item for lista in por_fonte.get(secao, {}).values() for item in lista)
+            continue
+        if secao == Secao.MODELOS_IA:  # D-049: vagas e ordem próprias
+            da_secao = [i for lista in por_fonte.get(secao, {}).values() for i in lista]
+            escolhidos.extend(selecionar_modelos(da_secao))
             continue
         filas = [
             sorted(lista, key=lambda i: i.publicado_em or _SEM_DATA, reverse=True)

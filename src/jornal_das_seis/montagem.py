@@ -30,6 +30,7 @@ SEM_RESUMO = " _(sem resumo)_"
 NOMES_SECOES = {
     Secao.ALERTA: "🔔 Alerta: Nintendo Switch 2 em oferta",
     Secao.IA: "IA",
+    Secao.MODELOS_IA: "Modelos de IA",
     Secao.COMPUTADORES: "Computadores",
     Secao.TECNOLOGIA: "Tecnologia",
     Secao.NEGOCIOS: "Negócios",

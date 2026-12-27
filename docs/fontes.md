@@ -152,3 +152,15 @@ Verificadas com `verificacao_fontes` (`robots.txt` pela RFC 9309 + 1 requisiçã
 - **Termos sobre IA são novos e importam.** Quatro publicações (Vox Media, Condé Nast, MIT Technology Review e Estadão) proíbem scraping ou uso por IA. Como o nosso pipeline resume com um LLM, isso é decisivo.
 - **Fontes públicas com licença clara** (Agência Brasil, Câmara, Senado, Agência SP, BCB) são a base mais segura.
 - **Serviços públicos oscilam.** A Câmara, o Olinda e o Querido Diário falharam no dia do teste. Os coletores precisam isolar falhas, como já faz o verificador.
+
+## Modelos de IA (D-049, 23/12/2026)
+`robots.txt` conferido + 1 requisição por feed. Todas no modo **título**.
+
+| Fonte | robots.txt | HTTP / itens | Termos |
+|---|---|---|---|
+| [Claude: changelog](https://claude.com/changelog/rss.xml) | permitido | 200 / 50 | os termos para consumidores vetam acesso automatizado, salvo quando permitido; o RSS é oferecido na página do changelog (decisão do dono, D-049) |
+| [OpenAI: notas de versão](https://openai.com/products/release-notes/rss.xml) | permitido | 200 / 602 | mesma situação do OpenAI News |
+| [Google DeepMind](https://deepmind.google/blog/rss.xml) | permitido | 200 / 100 | termos gerais do Google, como o Google AI Blog |
+| [Mistral AI](https://mistral.ai/rss.xml) | permitido | 200 / 101 | sem termos específicos do blog |
+
+**Descartadas:** OpenRouter (termos proíbem scripts), releases do GitHub (`robots.txt`), xAI (feed 404).

@@ -28,6 +28,45 @@ url = "https://huggingface.co/blog/feed.xml"
 modo = "resumo"
 idioma = "en"
 
+# --- Modelos de IA (D-049): lançamentos e mudanças, direto das empresas -------
+# RSS oficiais. Só título e link; `modelos_ia.py` descarta o que não é de modelo.
+# max_itens alto: num dia de lançamento, o changelog publica mais de 10 notas.
+[[fonte]]
+secao = "modelos_ia"
+nome = "Claude: changelog"
+tipo = "rss"
+url = "https://claude.com/changelog/rss.xml"
+modo = "titulo"
+idioma = "en"
+max_itens = 50
+
+[[fonte]]
+secao = "modelos_ia"
+nome = "OpenAI: notas de versão"
+tipo = "rss"
+url = "https://openai.com/products/release-notes/rss.xml"
+modo = "titulo"
+idioma = "en"
+max_itens = 50
+
+[[fonte]]
+secao = "modelos_ia"
+nome = "Google DeepMind"
+tipo = "rss"
+url = "https://deepmind.google/blog/rss.xml"
+modo = "titulo"
+idioma = "en"
+max_itens = 50
+
+[[fonte]]
+secao = "modelos_ia"
+nome = "Mistral AI"
+tipo = "rss"
+url = "https://mistral.ai/rss.xml"
+modo = "titulo"
+idioma = "en"
+max_itens = 50
+
 # --- Tecnologia ---------------------------------------------------------------
 [[fonte]]
 secao = "tecnologia"
@@ -45,6 +84,7 @@ tipo = "rss"
 url = "https://tecnoblog.net/feed/"
 modo = "titulo"
 idioma = "pt"
+max_itens = 50  # D-049: notícia de modelo não pode ficar fora da coleta
 
 [[fonte]]
 secao = "tecnologia"
@@ -62,6 +102,7 @@ tipo = "rss"
 url = "https://adrenaline.com.br/feed/"
 modo = "titulo"
 idioma = "pt"
+max_itens = 50  # D-049: notícia de modelo não pode ficar fora da coleta
 
 [[fonte]]
 secao = "computadores"
@@ -70,6 +111,7 @@ tipo = "rss"
 url = "https://www.tomshardware.com/feeds/all"
 modo = "titulo"
 idioma = "en"
+max_itens = 50  # D-049: notícia de modelo não pode ficar fora da coleta
 
 # --- Economia: números (só BCB) -----------------------------------------------
 [[fonte]]
