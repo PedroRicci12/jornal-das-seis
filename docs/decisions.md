@@ -495,3 +495,12 @@ Cada decisão traz o contexto, as alternativas, a escolha e o porquê. O dono do
 - **Termos da Anthropic, decisão do dono:** os termos para consumidores proíbem acesso automatizado, salvo quando permitido. O feed é usado porque a própria página do changelog o oferece para leitura automática. É interpretação, não permissão expressa.
 - **Descartados:** catálogo do OpenRouter (os termos proíbem coleta por scripts) e releases do GitHub (`robots.txt`).
 - **Limite:** nome de modelo novo de uma empresa fora da lista só é reconhecido depois de incluído em `modelos_ia.py`.
+
+## D-050 · A editoria do link decide a seção (Etapa 10, 2026-12-28)
+- **O que aconteceu:** "Trump anuncia ataque militar contra Cuba" saiu em Economia. O feed do InfoMoney mistura editorias (3 das 10 notícias daquele dia não eram de economia) e era tratado todo como Economia. No mesmo dia, uma notícia de `/cultura/` veio no feed de Justiça da Agência Brasil.
+- **Escolha do dono:** a primeira parte do caminho do link define a seção (`editorias.py`), só no InfoMoney e na Agência Brasil, que foram conferidos. Editoria desconhecida fica na seção do feed.
+- **InfoMoney `/brasil/`** (clima e cotidiano) sai: a seção Brasil é governo federal e Congresso.
+- **O modo não muda** (D-010): título do InfoMoney continua sem ir ao LLM, em qualquer seção.
+- **Trade-off:** com o rodízio entre fontes, o InfoMoney pode ocupar uma das 3 vagas de Mundo e de Brasil.
+- **Alternativa descartada:** só remover o que não é de economia. A notícia de Cuba teria sumido.
+- **Limite:** o feed do InfoMoney só entrega 10 notícias por vez; quando várias são de outras editorias, sobram menos para Economia.
