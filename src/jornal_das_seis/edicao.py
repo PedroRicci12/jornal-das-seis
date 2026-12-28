@@ -9,6 +9,7 @@ from datetime import date
 
 from jornal_das_seis.coletores.base import ResultadoColeta
 from jornal_das_seis.deduplicacao import deduplicar
+from jornal_das_seis.editorias import corrigir_secoes
 from jornal_das_seis.estado import Estado
 from jornal_das_seis.filtros import tratar_promocoes
 from jornal_das_seis.modelos import Item, Resumo, Secao
@@ -52,7 +53,9 @@ def gerar_edicao(
     # ocupar vaga da seção de origem) e a estrangeira ou sem sinal sai.
     # D-049: notícia de modelo de IA vai para a seção própria, também antes da seleção.
     lancados = ja_lancados([r.titulo for r in estado.semana if r.secao == Secao.MODELOS_IA])
-    novos = separar_modelos(tratar_promocoes(deduplicar(coleta.itens, estado)), lancados)
+    # D-050: primeiro a seção certa, pela editoria do link.
+    ineditos = corrigir_secoes(deduplicar(coleta.itens, estado))
+    novos = separar_modelos(tratar_promocoes(ineditos), lancados)
     itens = selecionar(novos, por_secao)
     # Só itens em modo "resumo" vão ao resumidor (D-010).
     resumos = {r.item_id: r for r in resumidor.resumir([i for i in itens if i.modo == "resumo"])}
